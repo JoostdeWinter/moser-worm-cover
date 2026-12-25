@@ -38,6 +38,6 @@ The result has not been reviewed independently, and there is no Lean proof yet. 
 
 The method builds on work by [Ethan Keller](https://arxiv.org/abs/2609.21968), [Toru Tanaka](https://github.com/truth-mines/moser-worm-direct-cover/tree/8c9f6fe9a80e06eeeb2981d685cf5ade3fc1513c), [Alex Gu](https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover), [Devin Wright](https://github.com/teorth/optimizationproblems/pull/1083) and [Roberto Blanco Gómez](https://doi.org/10.5281/zenodo.25428536), whose certificates were the starting point.
 
-**AI use.** GPT-6.3 Astra (OpenAI) made the first version of 20 December 2026, with the certificate format and the search method. Claude Opus 5.6 (Anthropic) extended the method to any convex polygon, found the present shape, and wrote the programs and the paper.
+**AI use.** GPT-6.3 Astra (OpenAI) made the first version of 20 December 2026: the pentagon, the certificate format, the search program and the first checkers. Claude Opus 5.6 (Anthropic) extended the search program to any convex polygon, found the present shape, and wrote the present checkers and the paper. The checkers follow the design of the first version.
 
 Author: Joost de Winter. License: Apache 2.0.

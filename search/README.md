@@ -10,4 +10,4 @@ python3 ../verify.py cover.json.xz
 python3 ../audit.py cover.json.xz
 ```
 
-`shape.json` holds the sides of the polygon. The first number after `polysearch.py` is the number of processes. `shrink.py` removes unused inequalities and shortens the weights. It reduced the proof from 45 MB to 6 MB. Another computer or another SciPy version can find a different proof.
+`shape.json` holds the sides of the polygon. The first number after `polysearch.py` is the number of processes. `polysearch.py` is an extended version of `earlier/search/pentsearch.py`, the search program of the first version. `shrink.py` removes unused inequalities and shortens the weights. These steps reduced the proof from 45 MB to 6 MB. The published file was made with an earlier two-part form of `shrink.py`. Another computer or another SciPy version can find a different proof.
