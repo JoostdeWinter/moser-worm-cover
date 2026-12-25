@@ -33,15 +33,16 @@ theorem pentagon_ok : pentagon.OK := by decide +kernel
 namespace Pentagon
 
 def D : ℕ := 20000
-def B : List Br := [⟨15749351600, [⟨0, 501000, 0, 381261⟩, ⟨1522000, 0, 0, 395720⟩,
-    ⟨0, 1021000, 776981, 0⟩]⟩,
-  ⟨15749351600, [⟨0, 1021000, 0, 776981⟩, ⟨1522000, 0, 395720, 0⟩, ⟨0, 501000, 381261, 0⟩]⟩,
-  ⟨18534000, [⟨0, 1000, 0, 761⟩, ⟨2000, 0, 0, 0⟩, ⟨0, 1000, 761, 0⟩]⟩]
+def B : List Br := [⟨15749351600, ⟨0, 501000, 0, 381261⟩, ⟨1522000, 0, 0, 395720⟩,
+    ⟨0, 1021000, 776981, 0⟩⟩,
+  ⟨15749351600, ⟨0, 1021000, 0, 776981⟩, ⟨1522000, 0, 395720, 0⟩, ⟨0, 501000, 381261, 0⟩⟩,
+  ⟨18534000, ⟨0, 1000, 0, 761⟩, ⟨2000, 0, 0, 0⟩, ⟨0, 1000, 761, 0⟩⟩]
 noncomputable def K : Set Plane := pentagon.K
 theorem D_pos : 0 < D := by decide
+theorem B_small : ∀ b ∈ B, b.Small := by decide +kernel
 
-check_cases Pentagon "data/pentagon" 3 0
-assemble_cases Pentagon "data/pentagon" 3
+check_cases Pentagon "data/pentagon/0.txt"
+assemble_cases Pentagon
 
 end Pentagon
 end MoserWorm.Polygon

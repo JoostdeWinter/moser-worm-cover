@@ -110,76 +110,81 @@ section Witness
 variable {K : Set Plane} (W : NormalizedWitness K)
 
 /-- At each moment the visited contacts, or the others, form an interval. -/
-theorem visited_interval {R L : List V} (hR : Turns 1 R) (hL : Turns (-1) L) (r : ℕ) :
-    let t : ContactIndex R.length L.length → ℕ := fun c => rk W (nth (labels R L) V.zero c.val)
+theorem visited_interval {R L : List ℕ} (hR : Turns 1 (R.map un)) (hL : Turns (-1) (L.map un)) (r : ℕ) :
+    let t : ContactIndex R.length L.length → ℕ := fun c => rk W (un (nth (labs R L) 0 c.val))
     (∃ lo hi, R.length + 3 ≤ lo ∧ lo ≤ hi ∧ hi ≤ R.length + L.length + 3 ∧
       ∀ x, t x ≤ r ↔ lo ≤ x.val ∧ x.val < hi) ∨
     (∃ lo hi, 1 ≤ lo ∧ lo ≤ hi ∧ (hi ≤ R.length + 2 ∨ lo = 1 ∧ hi ≤ R.length + L.length + 3) ∧
       ∀ x, r < t x ↔ lo ≤ x.val ∧ x.val < hi) := by
   intro t
-  have fR : ∀ v ∈ R, 0 < v.x := fun v hv => by simpa using hR.1 v hv
-  have fL : ∀ v ∈ L, v.x < 0 := fun v hv => by have := hL.1 v hv; linarith
+  have fR : ∀ v ∈ R, 0 < (un v).x := fun v hv => by simpa using hR.1 _ (List.mem_map_of_mem hv)
+  have fL : ∀ v ∈ L, (un v).x < 0 := fun v hv => by
+    have := hL.1 _ (List.mem_map_of_mem (f := un) hv); linarith
+  have pR := List.pairwise_map.mp hR.2
+  have pL := List.pairwise_map.mp hL.2
   let contact : ContactIndex R.length L.length → Fin (W.path.edges + 1) :=
-    fun c => ct W (nth (labels R L) V.zero c.val)
-  have c0 : contact (floorMinus _ _) = W.polygon.base := ct_minus W
-  have c1 : contact (floorPlus _ _) = W.polygon.tip := ct_plus W
+    fun c => ct W (un (nth (labs R L) 0 c.val))
+  have c0 : contact (floorMinus _ _) = W.polygon.base := by
+    change ct W (un (nth (labs R L) 0 0)) = _
+    rw [labs_zero, un_dn1]; exact ct_minus W
+  have c1 : contact (floorPlus _ _) = W.polygon.tip := by
+    change ct W (un (nth (labs R L) 0 1)) = _
+    rw [labs_one, un_dn2]; exact ct_plus W
   have ctp : contact (topIndex _ _) = W.top := by
-    change ct W (nth _ _ (R.length + 2)) = _
-    rw [labels_top, ct_top]
+    change ct W (un (nth _ _ (R.length + 2))) = _
+    rw [labs_top, un_top, ct_top]
   refine prefix_cases t (fun r => ?_) ?_ ?_ r
   · exact W.support_completed_prefix contact c0 c1 ctp
-      (fun i => (R[i.val]).pl) (fun j => (L[j.val]).pl)
+      (fun i => (un R[i.val]).pl) (fun j => (un L[j.val]).pl)
       (fun i => fR _ (List.getElem_mem _)) (fun j => fL _ (List.getElem_mem _))
-      (fun i j hij => List.pairwise_iff_getElem.mp hR.2 _ _ i.isLt j.isLt hij)
-      (fun i j hij => List.pairwise_iff_getElem.mp hL.2 _ _ i.isLt j.isLt hij)
+      (fun i j hij => List.pairwise_iff_getElem.mp pR _ _ i.isLt j.isLt hij)
+      (fun i j hij => List.pairwise_iff_getElem.mp pL _ _ i.isLt j.isLt hij)
       (fun i => by
-        change W.polygon.Supports _ (ct W (nth _ _ (i.val + 2)))
-        rw [labels_right _ _ _ _ i.isLt]; exact ct_supports W _)
+        change W.polygon.Supports _ (ct W (un (nth _ _ (i.val + 2))))
+        rw [labs_right _ _ _ i.isLt]; exact ct_supports W _)
       (fun j => by
-        change W.polygon.Supports _ (ct W (nth _ _ (R.length + 3 + j.val)))
-        rw [labels_left _ _ _ _ j.isLt]; exact ct_supports W _) r
+        change W.polygon.Supports _ (ct W (un (nth _ _ (R.length + 3 + j.val))))
+        rw [labs_left _ _ _ j.isLt]; exact ct_supports W _) r
   · change (contact _).val < (contact _).val
     rw [c0, ctp]; exact W.base_before_top
   · change (contact _).val < (contact _).val
     rw [c1, ctp]; exact W.top_before_tip
 
-/-! ## A final case is impossible -/
+/-! ## The path is too short for the forces -/
 
-theorem val_pos {q : ℕ → ℤ} {k : ℕ} (hk : 1 ≤ k) : val q k = q k := by
-  simp only [val]; rw [ite_eq_right (by omega)]
-
-theorem length_bound {n : ℕ} (hn : 1 ≤ n) (t : ℕ → ℕ) (P : ℕ → Plane) (qx qy : ℕ → ℤ)
+theorem length_bound {n : ℕ} (t : ℕ → ℕ) (P : ℕ → Plane) (qx qy : ℕ → ℝ)
     (hP : ∀ k < n, P k = natExt W.path.vertex (t k)) (ht : ∀ k < n, t k ≤ W.path.edges)
-    (h0 : qx n = 0 ∧ qy n = 0) {ρ : ℝ} (hρ : 0 ≤ ρ)
-    (hF : ∀ j, ∃ lo hi, 1 ≤ lo ∧ lo ≤ hi ∧ hi ≤ n ∧
+    (h0 : qx n = qx 0 ∧ qy n = qy 0) {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (hF : ∀ j, ∃ lo hi, lo ≤ hi ∧ hi ≤ n ∧
       ((∀ k < n, t k ≤ j ↔ lo ≤ k ∧ k < hi) ∨ (∀ k < n, ¬ t k ≤ j ↔ lo ≤ k ∧ k < hi)) ∧
-      ((qx hi : ℝ) - qx lo) ^ 2 + ((qy hi : ℝ) - qy lo) ^ 2 ≤ ρ ^ 2) :
-    ev P n qx qy ≤ ρ := by
-  let fo (q : ℕ → ℤ) (k : ℕ) : ℝ := val q (k + 1) - val q k
+      (qx hi - qx lo) ^ 2 + (qy hi - qy lo) ^ 2 ≤ ρ ^ 2) :
+    ∑ c ∈ range n, ((qx (c + 1) - qx c) * (P c).re + (qy (c + 1) - qy c) * (P c).im) ≤ ρ := by
+  let fo (q : ℕ → ℝ) (k : ℕ) : ℝ := q (k + 1) - q k
   let f : Fin n → Plane := fun k => ⟨fo qx k.val, fo qy k.val⟩
   let v := natExt W.path.vertex
   have hre (s : Finset (Fin n)) : (∑ k ∈ s, f k).re = ∑ k ∈ s, fo qx k.val := by
     rw [Complex.re_sum]
   have him (s : Finset (Fin n)) : (∑ k ∈ s, f k).im = ∑ k ∈ s, fo qy k.val := by
     rw [Complex.im_sum]
-  have htot (q : ℕ → ℤ) (h : q n = 0) : ∑ k ∈ range n, fo q k = 0 := by
+  have htot (q : ℕ → ℝ) (h : q n = q 0) : ∑ k ∈ range n, fo q k = 0 := by
     simp only [fo]
-    rw [sum_range_sub, val_pos hn, h]; simp [val]
+    rw [sum_range_sub, h, sub_self]
   have hbal : ∑ k, f k = 0 := by
     apply Complex.ext
     · rw [hre, ← Finset.sum_range (fun k => fo qx k), htot qx h0.1]; rfl
     · rw [him, ← Finset.sum_range (fun k => fo qy k), htot qy h0.2]; rfl
-  have hev : ev P n qx qy = ∑ k : Fin n, inner ℝ (f k) (v (t k.val)) := by
-    rw [ev, Finset.sum_range]
+  have hev : ∑ c ∈ range n, ((qx (c + 1) - qx c) * (P c).re + (qy (c + 1) - qy c) * (P c).im) =
+      ∑ k : Fin n, inner ℝ (f k) (v (t k.val)) := by
+    rw [Finset.sum_range]
     refine sum_congr rfl fun k _ => ?_
     rw [inner_plane, hP _ k.isLt]
   have hfil (g : ℕ → ℝ) (j : ℕ) : (∑ k : Fin n with t k.val ≤ j, g k.val) =
       ∑ k ∈ range n with t k ≤ j, g k := by
     rw [sum_filter, sum_filter, Finset.sum_range]
   -- the sum of the forces on an interval
-  have hico (q : ℕ → ℤ) (lo hi : ℕ) (h1 : 1 ≤ lo) (hlo : lo ≤ hi) (hhi : hi ≤ n) (Q : ℕ → Prop)
+  have hico (q : ℕ → ℝ) (lo hi : ℕ) (hlo : lo ≤ hi) (hhi : hi ≤ n) (Q : ℕ → Prop)
       [DecidablePred Q] (hQ : ∀ k < n, Q k ↔ lo ≤ k ∧ k < hi) :
-      (∑ k ∈ range n with Q k, fo q k) = (q hi : ℝ) - q lo := by
+      (∑ k ∈ range n with Q k, fo q k) = q hi - q lo := by
     have : (range n).filter Q = Ico lo hi := by
       ext k
       simp only [mem_filter, Finset.mem_range, mem_Ico]
@@ -188,7 +193,7 @@ theorem length_bound {n : ℕ} (hn : 1 ≤ n) (t : ℕ → ℕ) (P : ℕ → Pla
       · intro hk; exact ⟨by omega, (hQ k (by omega)).mpr hk⟩
     rw [this]
     simp only [fo]
-    rw [sum_Ico_sub (fun k => val q k) hlo, val_pos (by omega), val_pos h1]
+    rw [sum_Ico_sub q hlo]
   rw [hev, completed_prefix_telescope f (fun k => t k.val) v W.path.edges
     (fun k => ht _ k.isLt) hbal]
   have hstep (j : ℕ) : inner ℝ (-prefixForce f (fun k => t k.val) j) (v (j + 1) - v j) ≤
@@ -201,13 +206,13 @@ theorem length_bound {n : ℕ} (hn : 1 ≤ n) (t : ℕ → ℕ) (P : ℕ → Pla
     have h1 : (prefixForce f (fun k => t k.val) j).re = _ := hre _
     have h2 : (prefixForce f (fun k => t k.val) j).im = _ := him _
     rw [h1, h2, hfil (fun k => fo qx k), hfil (fun k => fo qy k)]
-    obtain ⟨lo, hi, a1, a2, a3, a4, a5⟩ := hF j
+    obtain ⟨lo, hi, a2, a3, a4, a5⟩ := hF j
     rcases a4 with a4 | a4
-    · rw [hico qx lo hi a1 a2 a3 _ a4, hico qy lo hi a1 a2 a3 _ a4]; nlinarith
-    · have hneg (q : ℕ → ℤ) (h : q n = 0) :
-          (∑ k ∈ range n with t k ≤ j, fo q k) = -((q hi : ℝ) - q lo) := by
+    · rw [hico qx lo hi a2 a3 _ a4, hico qy lo hi a2 a3 _ a4]; nlinarith
+    · have hneg (q : ℕ → ℝ) (h : q n = q 0) :
+          (∑ k ∈ range n with t k ≤ j, fo q k) = -(q hi - q lo) := by
         have h1 := sum_filter_add_sum_filter_not (range n) (fun k => t k ≤ j) (fo q)
-        rw [htot q h, hico q lo hi a1 a2 a3 _ a4] at h1
+        rw [htot q h, hico q lo hi a2 a3 _ a4] at h1
         linarith
       rw [hneg qx h0.1, hneg qy h0.2]; nlinarith
   calc _ ≤ ∑ j ∈ range W.path.edges, ρ * dist (v j) (v (j + 1)) := sum_le_sum fun j _ => hstep j
@@ -215,118 +220,468 @@ theorem length_bound {n : ℕ} (hn : 1 ≤ n) (t : ℕ → ℕ) (P : ℕ → Pla
     _ ≤ ρ * 1 := mul_le_mul_of_nonneg_left W.length_le hρ
     _ = ρ := mul_one ρ
 
+/-! ## Reading the long number -/
+
+theorem low_eq {f : ℕ → ℕ} {n : ℕ} (hn : n < 64) (hf : ∀ k < 66, f k < fld) :
+    low n (pack f 66) = pack (fun k => f k % hlf) (n + 1) := by
+  have h1 : (hlf - 1) * one (n + 1) = pack (fun k => if k < n + 1 then hlf - 1 else 0) 66 := by
+    rw [pack_pad (fun _ => hlf - 1) (n + 1) 66 (by omega), pack_const]
+  have h2 : hlf - 1 < fld := by rw [hlf_eq, fld_eq]; norm_num
+  change pack f 66 &&& ((hlf - 1) * one (n + 1)) = _
+  rw [h1, pack_land hf (fun k _ => by split_ifs; exacts [h2, fld_pos]),
+    ← pack_pad (fun k => f k % hlf) (n + 1) 66 (by omega)]
+  refine pack_congr fun k _ => ?_
+  split_ifs
+  · rw [hlf_eq, Nat.and_two_pow_sub_one_eq_mod]
+  · exact Nat.and_zero _
+
+theorem half_shift (g s : ℕ → ℕ) (m : ℕ) (h0 : g 0 < hlf) (hm : g m = 0) :
+    pack (fun k => g k + hlf * s k) m >>> 128 = pack (fun k => s k + hlf * g (k + 1)) m := by
+  have h : g 0 + hlf * pack (fun k => s k + hlf * g (k + 1)) m =
+      pack (fun k => g k + hlf * s k) m + g m * fld ^ m := by
+    clear hm
+    induction m with
+    | zero => simp [pack]
+    | succ m ih =>
+      have e1 : pack (fun k => s k + hlf * g (k + 1)) (m + 1) =
+        pack (fun k => s k + hlf * g (k + 1)) m + (s m + hlf * g (m + 1)) * fld ^ m := by
+          rw [pack, sum_range_succ, pack]
+      have e2 : pack (fun k => g k + hlf * s k) (m + 1) =
+        pack (fun k => g k + hlf * s k) m + (g m + hlf * s m) * fld ^ m := by
+          rw [pack, sum_range_succ, pack]
+      rw [e1, e2, mul_add, ← add_assoc, ih, pow_succ, fld_hlf]
+      ring
+  rw [hm, zero_mul, add_zero] at h
+  rw [← h, Nat.shiftRight_eq_div_pow, ← hlf_eq, Nat.add_mul_div_left _ _ hlf_pos,
+    Nat.div_eq_of_lt h0, zero_add]
+
+/-- Only the contacts before `n` count if the later sums are equal to the first one. -/
+theorem ev_cut {P : ℕ → Plane} {N n : ℕ} {g s g' s' : ℕ → ℕ} (hn : n ≤ N)
+    (h : ∀ k, n ≤ k → k ≤ N → g k = g 0 ∧ s k = s 0) (h' : ∀ k, k ≤ N → g' k = g k ∧ s' k = s k) :
+    ev P N g s = ev P n g' s' := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [ev, ev, sum_range_add]
+  have h0 : ∑ x ∈ range d, (((g (n + x + 1) : ℝ) - g (n + x)) * (P (n + x)).re +
+      (((s (n + x + 1) : ℝ) - s (n + x)) - ((g (n + x + 1) : ℝ) - g (n + x))) * (P (n + x)).im) = 0 := by
+    refine sum_eq_zero fun x hx => ?_
+    have hx := Finset.mem_range.mp hx
+    have a := h (n + x) (by omega) (by omega)
+    have b := h (n + x + 1) (by omega) (by omega)
+    rw [a.1, a.2, b.1, b.2]; ring
+  rw [h0, add_zero]
+  refine sum_congr rfl fun c hc => ?_
+  have hc := Finset.mem_range.mp hc
+  have a := h' c (by omega)
+  have b := h' (c + 1) (by omega)
+  rw [a.1, a.2, b.1, b.2]
+
 set_option maxHeartbeats 1000000 in
-theorem leaf_sound {D : ℕ} (hD : 0 < D) {p : List Ent} {prior : List (V × V)}
-    {l : Leaf} (hp : ∀ e ∈ p, EntOK W D e) (hpr : ∀ x ∈ prior, rk W x.1 ≤ rk W x.2)
-    (h : l.check D p prior = true) : False := by
-  obtain ⟨R, L, sup, flo, st, wk, pr, fs⟩ := l
-  simp only [Leaf.check, now_eq, both_eq, Bool.and_eq_true, len_eq, Nat.add_eq, Nat.mul_eq,
-    Nat.sub_eq, Nat.blt_eq] at h
+/-- The state behind a long number that passes the first two tests. -/
+theorem read_state {P : ℕ → Plane} {D Z n : ℕ} {E : ℝ} (h : State P D Z E) (hn : n < 64)
+    (h1 : (Z >>> 256) >>> 16768 < off)
+    (h2 : ((Z >>> 256) % fld ^ 65) >>> (256 * n) = ((Z >>> 256) % fld) * one (65 - n)) :
+    ∃ g s : ℕ → ℕ, (∀ k, g k < off ∧ s k < off) ∧ g n = g 0 ∧ s n = s 0 ∧ E ≤ D * ev P n g s ∧
+      low n (Z >>> 256) = pack g (n + 1) ∧ low n ((Z >>> 256) >>> 128) = pack s (n + 1) := by
+  obtain ⟨j, g, s, hZ, hj, hb, hE⟩ := h
+  set F : ℕ → ℕ := fun k => g k + hlf * s k with hF
+  have hoff : off < hlf := by rw [off_eq, hlf_eq]; norm_num
+  -- the last field bounds all others
+  have h3 : hlf * s 65 * fld ^ 65 ≤ Z >>> 256 := by
+    have a1 : pack F 66 ≤ Z >>> 256 := by
+      rw [Nat.shiftRight_eq_div_pow, ← fld_eq, Nat.le_div_iff_mul_le fld_pos, hZ, mul_comm]
+      exact Nat.le_add_left _ _
+    refine le_trans ?_ ((pack_last F 65).trans a1)
+    exact Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
+  have h4 : s 65 < off := by
+    refine lt_of_le_of_lt ?_ h1
+    have a2 : (2 : ℕ) ^ 16768 = hlf * fld ^ 65 := by
+      rw [fld_pow, hlf_eq, ← pow_add]
+    rw [Nat.shiftRight_eq_div_pow _ 16768, a2,
+      Nat.le_div_iff_mul_le (Nat.mul_pos hlf_pos (pow_pos fld_pos _))]
+    calc _ = hlf * s 65 * fld ^ 65 := by ring
+      _ ≤ _ := h3
+  have gl (k : ℕ) (hk : k < 66) : g k < off := lt_of_le_of_lt (hb k hk).1 h4
+  have sl (k : ℕ) (hk : k < 66) : s k < off := lt_of_le_of_lt (hb k hk).2 h4
+  have Fl (k : ℕ) (hk : k < 66) : F k < fld := by
+    calc F k < hlf + hlf * s k := by have := gl k hk; simp only [hF]; omega
+      _ = hlf * (s k + 1) := by ring
+      _ ≤ hlf * hlf := Nat.mul_le_mul_left _ (by have := sl k hk; omega)
+      _ = fld := fld_hlf.symm
+  have hjf : j < fld := by
+    have a1 : g 65 + hlf * s 65 < hlf * off := by
+      calc _ < hlf + hlf * s 65 := by have := gl 65 (by norm_num); omega
+        _ = hlf * (s 65 + 1) := by ring
+        _ ≤ hlf * off := Nat.mul_le_mul_left _ h4
+    calc j ≤ 4096 * (g 65 + hlf * s 65) := hj
+      _ ≤ 4096 * (hlf * off) := Nat.mul_le_mul_left _ a1.le
+      _ < fld := by rw [hlf_eq, off_eq, fld_eq]; norm_num
+  have hZ1 : Z >>> 256 = pack F 66 := by
+    rw [Nat.shiftRight_eq_div_pow, ← fld_eq, hZ, Nat.add_mul_div_left _ _ fld_pos,
+      Nat.div_eq_of_lt hjf, zero_add]
+  rw [hZ1] at h2 ⊢
+  -- no force after the last contact
+  have h5 (k : ℕ) (hk : k < 65 - n) : F (n + k) = F 0 := by
+    rw [pack_mod_pow (m := 65) (fun k hk => Fl k (by omega)), pack_mod (m := 65) (Fl 0 (by norm_num)),
+      ← pack_const] at h2
+    have e : pack F 65 >>> (256 * n) = pack (fun k => F (n + k)) (65 - n) := by
+      have := pack_drop (f := F) (m := 65 - n) n (fun j hj => Fl j (by omega))
+      rwa [show n + (65 - n) = 65 by omega] at this
+    rw [e] at h2
+    exact pack_inj (fun j hj => Fl _ (by omega)) (fun j _ => Fl 0 (by norm_num)) h2 hk
+  have Fm (k : ℕ) (hk : k < 66) : F k % hlf = g k ∧ F k / hlf = s k := by
+    have := (gl k hk).trans hoff
+    exact ⟨lo_mk this, hi_mk this⟩
+  have h6 (k : ℕ) (h1 : n ≤ k) (h2 : k < 65) : g k = g 0 ∧ s k = s 0 := by
+    have := h5 (k - n) (by omega)
+    rw [show n + (k - n) = k by omega] at this
+    rw [← (Fm k (by omega)).1, ← (Fm k (by omega)).2, this, (Fm 0 (by norm_num)).1,
+      (Fm 0 (by norm_num)).2]
+    exact ⟨rfl, rfl⟩
+  -- everything is zero outside the fields that are used
+  let g' : ℕ → ℕ := fun k => if k < 66 then g k else 0
+  let s' : ℕ → ℕ := fun k => if k < 66 then s k else 0
+  have g'e (k : ℕ) (hk : k < 66) : g' k = g k := ite_eq_left hk
+  have s'e (k : ℕ) (hk : k < 66) : s' k = s k := ite_eq_left hk
+  have hF' : pack F 66 = pack (fun k => g' k + hlf * s' k) 66 :=
+    pack_congr fun k hk => by simp only [hF]; rw [g'e k hk, s'e k hk]
+  have L1 : low n (pack F 66) = pack g' (n + 1) := by
+    rw [low_eq hn Fl]
+    exact pack_congr fun k hk => by rw [(Fm k (by omega)).1, g'e k (by omega)]
+  have g'l (k : ℕ) : g' k < hlf := by
+    simp only [g']; split_ifs with hk
+    exacts [(gl k hk).trans hoff, hlf_pos]
+  have s'l (k : ℕ) (hk : k < 66) : s' k < hlf := by rw [s'e k hk]; exact (sl k hk).trans hoff
+  have L2 : low n (pack F 66 >>> 128) = pack s' (n + 1) := by
+    have a1 := half_shift g' s' 66 (g'l 0) (ite_eq_right (lt_irrefl _))
+    have a2 : ∀ k < 66, s' k + hlf * g' (k + 1) < fld := fun k hk => by
+      calc s' k + hlf * g' (k + 1) < hlf + hlf * g' (k + 1) := by have := s'l k hk; omega
+        _ = hlf * (g' (k + 1) + 1) := by ring
+        _ ≤ hlf * hlf := Nat.mul_le_mul_left _ (g'l _)
+        _ = fld := fld_hlf.symm
+    rw [hF', a1, low_eq hn a2]
+    exact pack_congr fun k hk => lo_mk (s'l k (by omega))
+  refine ⟨g', s', fun k => ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have h0 : 0 < off := by rw [off_eq]; norm_num
+    simp only [g', s']
+    split_ifs with hk
+    exacts [⟨gl k hk, sl k hk⟩, ⟨h0, h0⟩]
+  · rw [g'e n (by omega), g'e 0 (by norm_num)]; exact (h6 n le_rfl (by omega)).1
+  · rw [s'e n (by omega), s'e 0 (by norm_num)]; exact (h6 n le_rfl (by omega)).2
+  · refine hE.trans (le_of_eq ?_)
+    rw [ev_cut (N := 64) (by omega) (fun k hk h => h6 k hk (by omega)) (fun k hk => ⟨g'e k (by omega), s'e k (by omega)⟩)]
+  · exact L1
+  · exact L2
+
+/-! ## Branches -/
+
+def brAt (B : List Br) (k : ℕ) : Br := nth B default k
+
+/-- The sum of the support values of the rotated normals. -/
+def sumH (R : Rot) (b : Br) : ℝ := hv W (R.ap b.u) + hv W (R.ap b.v) + hv W (R.ap b.w)
+
+/-- Branch `s.2` is the first balanced set that is too wide at the rotation `s.1`. -/
+def SelOK (D : ℕ) (B : List Br) (s : Sel) : Prop :=
+  s.1.ok = true ∧ s.2 < B.length ∧ (s.1.r * (brAt B s.2).G : ℝ) ≤ D * sumH W s.1 (brAt B s.2) ∧
+  ∀ q < s.2, D * sumH W s.1 (brAt B q) ≤ (s.1.r * (brAt B q).G : ℝ)
+
+/-- For every rotation some balanced set is too wide. -/
+def Escapes (D : ℕ) (B : List Br) : Prop :=
+  ∀ R : Rot, R.ok = true → ∃ k < B.length,
+    (R.r * (brAt B k).G : ℝ) < D * sumH W R (brAt B k)
+
+theorem exists_first {D : ℕ} {B : List Br} (hE : Escapes W D B) (R : Rot) (hR : R.ok = true) :
+    ∃ k, SelOK W D B (R, k) := by
+  classical
+  have h := hE R hR
+  refine ⟨Nat.find h, hR, (Nat.find_spec h).1, (Nat.find_spec h).2.le, fun q hq => ?_⟩
+  have h1 := Nat.find_min h hq
+  have h2 : Nat.find h < B.length := (Nat.find_spec h).1
+  change q < Nat.find h at hq
+  exact not_lt.mp fun h3 => h1 ⟨hq.trans h2, h3⟩
+
+theorem ok_small {R : Rot} (h : R.ok = true) : R.Small := by
+  rw [Rot.ok, Bool.and_eq_true] at h
+  exact Nat.blt_eq.mp h.2
+
+def Br.Small (b : Br) : Prop := b.u.Small ∧ b.v.Small ∧ b.w.Small
+instance (v : V) : Decidable v.Small := Nat.decLt _ _
+instance (b : Br) : Decidable b.Small := inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+/-! ## The sum of the inequalities -/
+
+section Sum
+
+variable {A D : ℕ} {B : List Br} (hA : ∀ z, Fit (lbl A z)) (hB : ∀ b ∈ B, b.Small)
+
+include hA in
+/-- The force of a rotated normal on its contact. -/
+theorem fits_value {R : Rot} {v : V} {z : ℕ} (hR : R.Small) (hv' : v.Small)
+    (h : par (rotU R v) (lbl A z) = true) : dot (un (rotU R v)) (pt W A z) = hv W (R.ap v) := by
+  obtain ⟨e1, e2, _, e4⟩ := un_rotU hR hv'
+  obtain ⟨g, g1, g2⟩ := par_spec h (hA z) e4
+  rw [pt, mul_value W g g1 g2]
+  exact hv_congr W e1 e2
+
+theorem any_value {R : Rot} {v : V} (z : ℕ) (hR : R.Small) (hv' : v.Small) :
+    dot (un (rotU R v)) (pt W A z) ≤ hv W (R.ap v) := by
+  obtain ⟨e1, e2, _, _⟩ := un_rotU hR hv'
+  rw [← hv_congr W e1 e2]
+  exact dot_le W _ _
+
+theorem fit_rot {R : Rot} {b : Br} (hR : R.Small) (hb : b.Small) :
+    ∀ u ∈ [rotU R b.u, rotU R b.v, rotU R b.w], Fit u := by
+  intro u hu
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
+  rcases hu with rfl | rfl | rfl
+  exacts [(un_rotU hR hb.1).2.2.1, (un_rotU hR hb.2.1).2.2.1, (un_rotU hR hb.2.2).2.2.1]
+
+theorem guard (w x y z : ℕ) : (x < 64 ∧ y < 64 ∧ z < 64 ∧ w * (gd x * (gd y * gd z)) = w) ∨
+    w * (gd x * (gd y * gd z)) = 0 := by
+  rcases Nat.lt_or_ge x 64 with hx | hx
+  · rcases Nat.lt_or_ge y 64 with hy | hy
+    · rcases Nat.lt_or_ge z 64 with hz | hz
+      · exact Or.inl ⟨hx, hy, hz, by rw [gd_small hx, gd_small hy, gd_small hz]; ring⟩
+      · exact Or.inr (by rw [gd_big hz]; ring)
+    · exact Or.inr (by rw [gd_big hy]; ring)
+  · exact Or.inr (by rw [gd_big hx]; ring)
+
+include hA hB
+
+theorem addRow_spec {k w x y z Z g m : ℕ} {s : Sel} (hs : SelOK W D B s)
+    (h : State (pt W A) D Z (g - m)) {f : ℕ → ℕ → ℕ → Bool}
+    (hc : addRow B A k (w * (gd x * (gd y * gd z))) x y z s Z g m f = true) :
+    ∃ Z g m : ℕ, State (pt W A) D Z (g - m) ∧ f Z g m = true := by
+  obtain ⟨R, n⟩ := s
+  obtain ⟨hR, hn, hs1, hs2⟩ := hs
+  have hR := ok_small hR
+  have mem (q : ℕ) (hq : q < B.length) : (brAt B q).Small := by
+    rw [brAt, nth_getElem _ _ _ hq]; exact hB _ (List.getElem_mem hq)
+  have hD : (0 : ℝ) ≤ D := Nat.cast_nonneg _
+  cases k with
+  | zero =>
+    have hb := mem n hn
+    change strict A _ x y z R (brAt B n) Z g m f = true at hc
+    change (R.r * (brAt B n).G : ℝ) ≤ D * sumH W R (brAt B n) at hs1
+    have hfit := fit_rot (b := brAt B n) hR hb
+    revert hc hfit hb hs1
+    generalize brAt B n = b
+    intro hb hc hs1 hfit
+    obtain ⟨G, a, b, c⟩ := b
+    set w' := w * (gd x * (gd y * gd z)) with hw
+    have hc' : (par (rotU R a) (lbl A x) && (par (rotU R b) (lbl A y) && (par (rotU R c) (lbl A z) &&
+        f (Z + w' * ((pos (rotU R a) * aft x + ngt (rotU R a) * bef x) + ((pos (rotU R b) * aft y +
+          ngt (rotU R b) * bef y) + (pos (rotU R c) * aft z + ngt (rotU R c) * bef z))))
+          (g + w' * (R.r * G)) m))) = true := by rw [← and_eq, ← and_eq, ← and_eq]; exact hc
+    simp only [Bool.and_eq_true] at hc'
+    obtain ⟨p1, p2, p3, hf⟩ := hc'
+    refine ⟨_, _, _, ?_, hf⟩
+    rcases guard w x y z with ⟨hx, hy, hz, hw'⟩ | hw' <;> rw [← hw] at hw'
+    · rw [hw']
+      refine (three W A h (p := pos) (q := ngt) (rotU R a) (rotU R b) (rotU R c) x y z w hfit hx hy hz).mono ?_
+      rw [dt_un, dt_un, dt_un, fits_value W hA hR hb.1 p1, fits_value W hA hR hb.2.1 p2,
+        fits_value W hA hR hb.2.2 p3]
+      have := mul_le_mul_of_nonneg_left hs1 (Nat.cast_nonneg (α := ℝ) w)
+      simp only [sumH] at this
+      push_cast; linarith
+    · rw [hw', zero_mul, zero_mul, add_zero, add_zero]; exact h
+  | succ q =>
+    have hc' : (Nat.blt q n && weak (w * (gd x * (gd y * gd z))) x y z R (brAt B q) Z g m f) = true := by
+      rw [← and_eq]; exact hc
+    simp only [Bool.and_eq_true, Nat.blt_eq] at hc'
+    obtain ⟨hq, hc⟩ := hc'
+    have hb := mem q (hq.trans hn)
+    have hs1 := hs2 q hq
+    change D * sumH W R (brAt B q) ≤ (R.r * (brAt B q).G : ℝ) at hs1
+    have hfit := fit_rot (b := brAt B q) hR hb
+    revert hc hfit hb hs1
+    generalize brAt B q = b
+    intro hc hb hs1 hfit
+    obtain ⟨G, a, b, c⟩ := b
+    set w' := w * (gd x * (gd y * gd z)) with hw
+    have hf : f (Z + w' * ((ngt (rotU R a) * aft x + pos (rotU R a) * bef x) + ((ngt (rotU R b) * aft y +
+          pos (rotU R b) * bef y) + (ngt (rotU R c) * aft z + pos (rotU R c) * bef z))))
+          g (m + w' * (R.r * G)) = true := hc
+    refine ⟨_, _, _, ?_, hf⟩
+    rcases guard w x y z with ⟨hx, hy, hz, hw'⟩ | hw' <;> rw [← hw] at hw'
+    · rw [hw']
+      refine (three W A h (p := ngt) (q := pos) (rotU R a) (rotU R b) (rotU R c) x y z w (fun u hu => by
+        have := hfit u hu; rw [Fit] at this; omega) hx hy hz).mono ?_
+      rw [dt_swap (pos _) (ngt _), dt_swap (pos _) (ngt _), dt_swap (pos _) (ngt _), dt_un, dt_un, dt_un]
+      have v1 := any_value W (A := A) x hR hb.1
+      have v2 := any_value W (A := A) y hR hb.2.1
+      have v3 := any_value W (A := A) z hR hb.2.2
+      have v4 := mul_le_mul_of_nonneg_left (add_le_add (add_le_add v1 v2) v3) hD
+      have := mul_le_mul_of_nonneg_left (v4.trans hs1) (Nat.cast_nonneg (α := ℝ) w)
+      push_cast; linarith
+    · rw [hw', zero_mul, zero_mul, add_zero, add_zero]; exact h
+
+theorem rowAll_spec (l : List Row) {p : List Sel} (hp : ∀ s ∈ p, SelOK W D B s) {Z g m : ℕ}
+    (h : State (pt W A) D Z (g - m)) {f : ℕ → ℕ → ℕ → Bool} (hc : rowAll B A l p Z g m f = true) :
+    ∃ Z g m : ℕ, State (pt W A) D Z (g - m) ∧ f Z g m = true := by
+  induction l generalizing p Z g m with
+  | nil => exact ⟨Z, g, m, h, hc⟩
+  | cons r l ih =>
+    obtain ⟨e, k, w, x, y, z⟩ := r
+    obtain ⟨s, p', hs, hp', h1⟩ := from'_spec hc
+    obtain ⟨Z', g', m', h2, h3⟩ := addRow_spec W hA hB (hp s hs) h h1
+    exact ih (fun s hs => hp s (hp' s hs)) h2 h3
+
+end Sum
+
+theorem prior_spec {A n : ℕ} {prior : List (ℕ × ℕ)}
+    (hpr : ∀ x ∈ prior, rk W (un x.1) ≤ rk W (un x.2)) {l : List ℕ} (h : priorOK A n prior l = true) :
+    ∀ s ∈ l, s % 64 < n ∧ s / 64 % 64 < n ∧
+      rk W (un (lbl A (s % 64))) ≤ rk W (un (lbl A (s / 64 % 64))) := by
+  induction l with
+  | nil => simp
+  | cons s l ih =>
+    have h' : (Nat.blt (s % 64) n && (Nat.blt (s / 64 % 64) n &&
+        (Nat.beq (nth prior (0, 0) (s / 4096)).1 (lbl A (s % 64)) &&
+        (Nat.beq (nth prior (0, 0) (s / 4096)).2 (lbl A (s / 64 % 64)) && priorOK A n prior l)))) = true := by
+      rw [← and_eq, ← and_eq, ← and_eq, ← and_eq]; exact h
+    simp only [Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h'
+    obtain ⟨a, b, c, d, e⟩ := h'
+    intro t ht
+    rcases List.mem_cons.mp ht with rfl | ht
+    · refine ⟨a, b, ?_⟩
+      rw [← c, ← d]
+      rcases nth_mem_or prior (0, 0) (t / 4096) with h1 | h1
+      · exact hpr _ h1
+      · rw [h1]
+    · exact ih e t ht
+
+/-! ## A final case is impossible -/
+
+set_option maxHeartbeats 1000000 in
+theorem leaf_sound {D : ℕ} (hD : 0 < D) {B : List Br} (hB : ∀ b ∈ B, b.Small) {p : List Sel}
+    {prior : List (ℕ × ℕ)} {l : Leaf} (hp : ∀ s ∈ p, SelOK W D B s)
+    (hpr : ∀ x ∈ prior, rk W (un x.1) ≤ rk W (un x.2)) (h : l.check D B p prior = true) : False := by
+  obtain ⟨R, L, sup, flo, row, pr, ex⟩ := l
+  have h' : (turn okR linkR R && (turn okL linkL L && now (len R) fun r => now (len L) fun l =>
+    now (r + l + 3) fun n => now (labels R L) (check1 D B p prior sup flo row pr ex r l n))) = true := by
+      rw [← and_eq, ← and_eq]; exact h
+  clear h
+  simp only [Bool.and_eq_true, now_eq, len_eq] at h'
+  obtain ⟨hR, hL, h⟩ := h'
+  obtain ⟨hR, lR⟩ := turn_spec sideR hR
+  obtain ⟨hL, lL⟩ := turn_spec sideL hL
   set r := R.length with hr
-  set n := r + L.length + 3 with hn
-  obtain ⟨h1, hR, hL, h4, h⟩ := h
-  have hR := right_spec hR
-  have hL := left_spec hL
-  set A := labels R L with hA
-  have hAn : A.length = n := by rw [hA, labels_length]
-  let P : ℕ → Plane := fun c => cp W (nth A V.zero c)
-  let t : ℕ → ℕ := fun c => rk W (nth A V.zero c)
-  obtain ⟨x, y, s, S1, h⟩ := supAll_spec (P := P) (D := D) h1 A 0 (by omega)
-    (fun k _ j _ => by rw [zero_add]; exact dot_le W _ _) _ State.zero h
+  set l := L.length with hl
+  set n := r + l + 3 with hn
+  have hA := lbl_fit lR lL
+  have hlb := lbl_eq lR lL
+  set A := labels R L with hAdef
+  have h' : (Nat.blt n 64 && (priorOK A n prior pr && rowAll B A row p
+      (supAll A sup + supT (hlf + 1) 1 0 flo) 0 0 fun Z g m =>
+        now (Z >>> 256) (final D pr r l n ex (g - m)))) = true := by rw [← and_eq, ← and_eq]; exact h
+  clear h
+  simp only [Bool.and_eq_true, Nat.blt_eq] at h'
+  obtain ⟨hn64, hprior, h⟩ := h'
+  have hprior := prior_spec W hpr hprior
+  let P : ℕ → Plane := pt W A
+  let t : ℕ → ℕ := fun c => rk W (un (lbl A c))
   -- the floor
   have hfl : (P 0).re ≤ (P 1).re := by
-    change (W.polygon.vertex (ct W ⟨0, 0, 0, 1⟩)).re ≤ (W.polygon.vertex (ct W ⟨0, 0, 0, 2⟩)).re
-    rw [ct_minus, ct_plus, W.polygon.base_zero]; exact W.polygon.tip_re.le
-  have S2 : State P n D (x + flo * (aft 1 + neg 0)) y (s + 2 * flo) 0 := by
-    have := (S1.add h1 (by omega : 1 < n) flo ⟨1, 0, 0, 0⟩).add h1 (by omega : 0 < n) flo ⟨0, 1, 0, 0⟩
-    have e1 : x + flo * (1 * aft 1 + 0 * neg 1) + flo * (0 * aft 0 + 1 * neg 0) =
-        x + flo * (aft 1 + neg 0) := by ring
-    have e2 : y + flo * (0 * aft 1 + 0 * neg 1) + flo * (0 * aft 0 + 0 * neg 0) = y := by ring
-    have e3 : s + flo * (1 + 0 + (0 + 0)) + flo * (0 + 1 + (0 + 0)) = s + 2 * flo := by ring
-    simp only [e1, e2, e3] at this
-    refine this.mono ?_
-    have hd1 (q : Plane) : dot ⟨1, 0, 0, 0⟩ q = q.re := by simp [dot, V.x, V.y]
-    have hd2 (q : Plane) : dot ⟨0, 1, 0, 0⟩ q = -q.re := by simp [dot, V.x, V.y]
-    rw [hd1, hd2]
+    change (W.polygon.vertex (ct W (un (lbl A 0)))).re ≤ (W.polygon.vertex (ct W (un (lbl A 1)))).re
+    rw [hlb, hlb, labs_zero, labs_one, un_dn1, un_dn2, ct_minus, ct_plus, W.polygon.base_zero]
+    exact W.polygon.tip_re.le
+  have S1 : State P D (supT (hlf + 1) 1 0 flo) 0 := by
+    have h1 : hlf + 1 < fld := by rw [hlf_eq, fld_eq]; norm_num
+    have h2 : pos (hlf + 1) = hlf + 1 ∧ ngt (hlf + 1) = 0 := by
+      have := parts (p := hlf + 1) (m := 0) (by simpa using h1)
+      simpa using this
+    have h3 : (1 : ℕ) < hlf := by rw [hlf_eq]; norm_num
+    have l1 : lo (hlf + 1) = 1 := by
+      have := lo_mk (b := 1) h3
+      rwa [mul_one, add_comm] at this
+    have l2 : hi (hlf + 1) = 1 := by
+      have := hi_mk (b := 1) h3
+      rwa [mul_one, add_comm] at this
+    have h4 := ((State.zero (P := P) (D := D)).add (by norm_num : 1 < 64) flo (hlf + 1) 0
+      (by rw [l1, l2, lo_zero, hi_zero])).add (by norm_num : 0 < 64) flo 0 (hlf + 1)
+      (by rw [l1, l2, lo_zero, hi_zero])
+    have e : supT (hlf + 1) 1 0 flo = 0 + flo * ((hlf + 1) * aft 1 + 0 * bef 1) +
+        flo * (0 * aft 0 + (hlf + 1) * bef 0) := by
+      simp only [supT, Nat.add_eq, Nat.mul_eq]
+      rw [h2.1, h2.2, gd_small (by norm_num), gd_small (by norm_num)]; ring
+    rw [e]
+    refine h4.mono ?_
+    rw [dt_swap (hlf + 1) 0]
+    have hdt (q : Plane) : dt (hlf + 1) 0 q = q.re := by
+      rw [dt, l1, l2, lo_zero, hi_zero]; push_cast; ring
+    rw [hdt, hdt]
     have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hfl
       (Nat.cast_nonneg (α := ℝ) D)) (Nat.cast_nonneg (α := ℝ) flo)
     linarith
-  obtain ⟨g, x, y, s, S3, h⟩ := strictAll_spec W A (fun _ => rfl) h1 hp _ S2 h
-  obtain ⟨g', x, y, s, S4, h⟩ := weakAll_spec W A (fun _ => rfl) h1 hp _ S3 h
-  simp only [Bool.and_eq_true, Nat.blt_eq] at h
-  obtain ⟨h5, h6, h7, h8, h9, h10⟩ := h
-  obtain ⟨qx, qy, r1, r2, hq, hE⟩ := S4
-  have hoff : (s : ℤ) < off := by exact_mod_cast h5
-  have bx (k : ℕ) : |qx k| < off := (hq k).1.trans_lt hoff
-  have bY (k : ℕ) : |qy k| < off := (hq k).2.trans_lt hoff
-  have sx : (x + off * ones).mod big = _ := r1.shifted bx
-  have sy : (y + off * ones).mod big = _ := r2.shifted bY
-  rw [sx, sy] at h10
-  rw [sx] at h8
-  rw [sy] at h9
-  set f : ℕ → ℕ := fun k => ((off : ℤ) + qx k).toNat with hf
-  set g₂ : ℕ → ℕ := fun k => ((off : ℤ) + qy k).toNat with hg
-  have fz (k : ℕ) : (f k : ℤ) = off + qx k :=
-    Int.toNat_of_nonneg (by have := abs_lt.mp (bx k); linarith)
-  have gz (k : ℕ) : (g₂ k : ℤ) = off + qy k :=
-    Int.toNat_of_nonneg (by have := abs_lt.mp (bY k); linarith)
-  have fb (k : ℕ) : f k < 2 ^ 113 := by
-    have h1 := abs_lt.mp (bx k)
-    have h2 := fz k
-    have h3 : (off : ℤ) = 2 ^ 112 := by rw [off_eq]; norm_num
-    have : (f k : ℤ) < 2 ^ 113 := by rw [h2, h3]; rw [h3] at h1; linarith
-    exact_mod_cast this
-  have gb (k : ℕ) : g₂ k < 2 ^ 113 := by
-    have h1 := abs_lt.mp (bY k)
-    have h2 := gz k
-    have h3 : (off : ℤ) = 2 ^ 112 := by rw [off_eq]; norm_num
-    have : (g₂ k : ℤ) < 2 ^ 113 := by rw [h2, h3]; rw [h3] at h1; linarith
-    exact_mod_cast this
+  have S2 : State P D (supAll A sup + supT (hlf + 1) 1 0 flo) ((0 : ℕ) - (0 : ℕ)) :=
+    (supAll_spec W A hA sup S1).mono (by simp)
+  obtain ⟨Z, g₀, m₀, S3, h⟩ := rowAll_spec W hA hB row hp S2 h
+  rw [now_eq] at h
+  obtain ⟨T, hT⟩ : ∃ T, T = g₀ - m₀ := ⟨_, rfl⟩
+  rw [← hT] at h
+  set M := lim D T with hM
+  have h' : (Nat.blt ((Z >>> 256) >>> 16768) off &&
+      (Nat.beq (((Z >>> 256) % fld ^ 65) >>> (256 * n)) (((Z >>> 256) % fld) * one (65 - n)) &&
+      (Nat.blt 0 T && (Nat.blt M (2 ^ 254) &&
+      now (top + M) fun K => now ((low n (Z >>> 256)) >>> 256) fun X =>
+      now ((low n ((Z >>> 256) >>> 128) + off * one (n + 1) - low n (Z >>> 256)) >>> 256)
+        fun Y => lengthOK pr K r l n ex X Y)))) = true := by
+    rw [← and_eq, ← and_eq, ← and_eq, ← and_eq]; exact h
+  clear h
+  simp only [Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, now_eq] at h'
+  obtain ⟨k1, k2, hTpos, hMlt, h⟩ := h'
+  obtain ⟨g, s, hb, g0, s0, hE, l1, l2⟩ := read_state S3 hn64 k1 k2
+  rw [l1, l2] at h
+  -- the two coordinates of the partial sums
+  let y : ℕ → ℕ := fun k => s k + off - g k
+  have yr (k : ℕ) : (y k : ℝ) = s k + off - g k := by
+    simp only [y]
+    rw [Nat.cast_sub (by have := (hb k).1; omega)]; push_cast; ring
+  have hoff : off = 2 ^ 112 := off_eq
+  have fb (k : ℕ) : g k < 2 ^ 113 := by
+    have := (hb k).1; rw [hoff] at this
+    exact this.trans (by norm_num)
+  have yb (k : ℕ) : y k < 2 ^ 113 := by
+    have h1 := (hb k).2
+    have h2 : off + off = 2 ^ 113 := by rw [hoff]; norm_num
+    simp only [y]; omega
   have hfl2 : 2 ^ 113 ≤ fld := by rw [fld_eq]; norm_num
-  have z1 : f n = off := by
-    have : (pack f 64 >>> (256 * n)) % fld = off := Nat.beq_eq.mp h8
-    rwa [pack_field (fun k _ => (fb k).trans_le hfl2) (by omega)] at this
-  have z2 : g₂ n = off := by
-    have : (pack g₂ 64 >>> (256 * n)) % fld = off := Nat.beq_eq.mp h9
-    rwa [pack_field (fun k _ => (gb k).trans_le hfl2) (by omega)] at this
-  have z1' : qx n = 0 := by have := fz n; rw [z1] at this; linarith
-  have z2' : qy n = 0 := by have := gz n; rw [z2] at this; linarith
-  set M := Nat.div ((g - g') * (g - g') - 1) (D * D) with hM
-  obtain ⟨c1, c2⟩ := lengthOK_spec fb gb (by omega) h1 h7 h10
-  clear h10 h9 h8 h7 sx sy
-  have dist (lo hi : ℕ) (h : ((f hi : ℝ) - f lo) ^ 2 + ((g₂ hi : ℝ) - g₂ lo) ^ 2 ≤ M) :
-      ((qx hi : ℝ) - qx lo) ^ 2 + ((qy hi : ℝ) - qy lo) ^ 2 ≤ (Real.sqrt M) ^ 2 := by
+  have tl (f : ℕ → ℕ) (hf : ∀ k, f k < 2 ^ 113) : pack f (n + 1) >>> 256 = tail f n n := by
+    rw [pack_shift ((hf 0).trans_le hfl2), tail]
+    exact pack_congr fun k _ => by rw [show n + 1 - n + k = k + 1 by omega]
+  have hy : pack s (n + 1) + off * one (n + 1) - pack g (n + 1) = pack y (n + 1) := by
+    refine Nat.sub_eq_of_eq_add ?_
+    rw [← pack_const, ← pack_add, ← pack_add]
+    exact pack_congr fun k _ => by have := (hb k).1; simp only [y]; omega
+  rw [hy, tl g fb, tl y yb] at h
+  obtain ⟨c1, c2⟩ := lengthOK_spec fb yb hn hMlt h
+  clear h k1 k2 l1 l2 hy tl
+  let qy : ℕ → ℝ := fun k => (s k : ℝ) - g k
+  have dist (lo hi : ℕ) (h : ((g hi : ℝ) - g lo) ^ 2 + ((y hi : ℝ) - y lo) ^ 2 ≤ M) :
+      ((g hi : ℝ) - g lo) ^ 2 + (qy hi - qy lo) ^ 2 ≤ (Real.sqrt M) ^ 2 := by
     rw [Real.sq_sqrt (Nat.cast_nonneg _)]
-    have a (k : ℕ) : (f k : ℝ) = off + qx k := by exact_mod_cast fz k
-    have b (k : ℕ) : (g₂ k : ℝ) = off + qy k := by exact_mod_cast gz k
-    rw [a, a, b, b] at h
+    rw [yr, yr] at h
+    simp only [qy]
     calc _ = _ := by ring
       _ ≤ _ := h
-  -- the comparisons
-  have hprior (q : ℕ × ℕ) (hx : q ∈ pr) : q.1 < n ∧ q.2 < n ∧ t q.1 ≤ t q.2 := by
-    have := (all_iff _ _).mp h4 q hx
-    simp only [Bool.and_eq_true, Nat.blt_eq, both_eq] at this
-    obtain ⟨ha, hb, hc⟩ := this
-    obtain ⟨uv, hu, he⟩ := (any_iff _ _).mp hc
-    simp only [Bool.and_eq_true] at he
-    refine ⟨ha, hb, ?_⟩
-    have := hpr uv hu
-    rwa [beq_eq he.1, beq_eq he.2] at this
-  have hfin := length_bound W (by omega) t P qx qy
+  have hfin := length_bound W (n := n) t P (fun k => (g k : ℝ)) qy
     (fun k _ => by
       change W.polygon.vertex _ = _
       rw [← W.contact_point]; rfl)
-    (fun k _ => rk_le W _) ⟨z1', z2'⟩ (Real.sqrt_nonneg M) (fun j => by
-      rcases visited_interval W hR hL j with ⟨lo, hi, a1, a2, a3, a4⟩ | ⟨lo, hi, a1, a2, a3, a4⟩
+    (fun k _ => rk_le W _) ⟨by simp only [g0], by simp only [qy, g0, s0]⟩ (Real.sqrt_nonneg M)
+    (fun j => by
+      have hvis := visited_interval W hR hL j
+      simp only [← hlb] at hvis
+      rcases hvis with ⟨lo, hi, a1, a2, a3, a4⟩ | ⟨lo, hi, a1, a2, a3, a4⟩
       · have a4' : ∀ k < n, t k ≤ j ↔ lo ≤ k ∧ k < hi := fun k hk => a4 ⟨k, hk⟩
-        refine ⟨lo, hi, by omega, a2, a3, Or.inl a4', ?_⟩
+        refine ⟨lo, hi, a2, a3, Or.inl a4', ?_⟩
         rcases eq_or_lt_of_le a2 with rfl | hlt
         · simp
-        rcases c2 lo hi hlt a1 a3 with hs | hs
+        rcases c2 lo hi hlt a1 a3 with hs | ⟨q, hx, hq⟩
         · exact dist lo hi hs
         · exfalso
-          obtain ⟨q, hx, hq⟩ := excl_spec hs
           obtain ⟨hx1, hx2, hx3⟩ := hprior q hx
+          change t (q % 64) ≤ t (q / 64 % 64) at hx3
           simp only [Bool.false_eq_true, ite_false] at hq
           rw [← a4' _ hx1, ← a4' _ hx2] at hq
           omega
@@ -337,274 +692,143 @@ theorem leaf_sound {D : ℕ} (hD : 0 < D) {p : List Ent} {prior : List (V × V)}
           rcases a3 with h | h
           · exact h.trans (by omega)
           · exact h.2
-        refine ⟨lo, hi, a1, a2, a5, Or.inr a4', ?_⟩
+        refine ⟨lo, hi, a2, a5, Or.inr a4', ?_⟩
         rcases eq_or_lt_of_le a2 with rfl | hlt
         · simp
-        rcases c1 lo hi hlt a1 a3 with hs | hs
+        rcases c1 lo hi hlt a1 a3 with hs | ⟨q, hx, hq⟩
         · exact dist lo hi hs
         · exfalso
-          obtain ⟨q, hx, hq⟩ := excl_spec hs
           obtain ⟨hx1, hx2, hx3⟩ := hprior q hx
+          change t (q % 64) ≤ t (q / 64 % 64) at hx3
           simp only [ite_true] at hq
           rw [← a4' _ hx1, ← a4' _ hx2] at hq
           omega)
   -- the contradiction
-  have hT : 0 < g - g' := by omega
+  have hdiv : D * D * M ≤ T * T - 1 := by
+    rw [hM]; exact Nat.mul_div_le _ _
+  clear_value M
+  have hev : ev P n g s ≤ Real.sqrt M := by
+    refine le_trans (le_of_eq ?_) hfin
+    refine sum_congr rfl fun c _ => ?_
+    simp only [qy]; ring
   have hDr : (0 : ℝ) < D := Nat.cast_pos.mpr hD
-  have hTr0 : (0 : ℝ) < ((g - g' : ℕ) : ℝ) := Nat.cast_pos.mpr hT
-  have hle : ((g - g' : ℕ) : ℝ) ≤ D * Real.sqrt M := by
-    rw [Nat.cast_sub h6.le]
-    refine le_trans ?_ (hE.trans (mul_le_mul_of_nonneg_left hfin hDr.le))
-    push_cast; linarith
-  have hsq : ((g - g' : ℕ) : ℝ) ^ 2 ≤ D ^ 2 * M := by
+  have hTr0 : (0 : ℝ) < (T : ℝ) := Nat.cast_pos.mpr hTpos
+  have hle : (T : ℝ) ≤ D * Real.sqrt M := by
+    have : (T : ℝ) = g₀ - m₀ := by rw [hT, Nat.cast_sub (by omega)]
+    rw [this]
+    exact hE.trans (mul_le_mul_of_nonneg_left hev hDr.le)
+  have hsq : (T : ℝ) ^ 2 ≤ D ^ 2 * M := by
     have := pow_le_pow_left₀ hTr0.le hle 2
     rwa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at this
-  have hnat : (g - g') * (g - g') ≤ D * D * M := by
-    have : (((g - g') * (g - g') : ℕ) : ℝ) ≤ ((D * D * M : ℕ) : ℝ) := by
-      rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul]; nlinarith
+  have hnat : T * T ≤ D * D * M := by
+    have : ((T * T : ℕ) : ℝ) ≤ ((D * D * M : ℕ) : ℝ) := by
+      rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul]
+      calc (T : ℝ) * T = (T : ℝ) ^ 2 := (pow_two _).symm
+        _ ≤ (D : ℝ) ^ 2 * M := hsq
+        _ = D * D * M := by rw [pow_two]
     exact_mod_cast this
-  have hdiv : D * D * M ≤ (g - g') * (g - g') - 1 := by
-    rw [hM]; exact Nat.mul_div_le _ _
-  have : 0 < (g - g') * (g - g') := Nat.mul_pos hT hT
+  have : 0 < T * T := Nat.mul_pos hTpos hTpos
   omega
-
-/-! ## Rotated branches -/
-
-def brAt (B : List Br) (k : ℕ) : Br := nth B ⟨0, []⟩ k
-
-/-- The sum of the support values of the rotated vectors. -/
-def sumH (R : Rot) (vs : List V) : ℝ := (vs.map fun v => hv W (R.ap v)).sum
-
-/-- Branch `s.2` is the first balanced set that is too wide at the rotation `s.1`. -/
-def SelOK (D : ℕ) (B : List Br) (s : Sel) : Prop :=
-  s.2 < B.length ∧ (s.1.r * (brAt B s.2).G : ℝ) ≤ D * sumH W s.1 (brAt B s.2).vs ∧
-  ∀ q < s.2, D * sumH W s.1 (brAt B q).vs ≤ (s.1.r * (brAt B q).G : ℝ)
-
-/-- For every rotation some balanced set is too wide. -/
-def Escapes (D : ℕ) (B : List Br) : Prop :=
-  ∀ R : Rot, R.ok = true → ∃ k < B.length,
-    (R.r * (brAt B k).G : ℝ) < D * sumH W R (brAt B k).vs
-
-theorem exists_first {D : ℕ} {B : List Br} (hE : Escapes W D B) (R : Rot) (hR : R.ok = true) :
-    ∃ k, SelOK W D B (R, k) := by
-  classical
-  have h := hE R hR
-  refine ⟨Nat.find h, (Nat.find_spec h).1, (Nat.find_spec h).2.le, fun q hq => ?_⟩
-  have h1 := Nat.find_min h hq
-  have h2 : Nat.find h < B.length := (Nat.find_spec h).1
-  change q < Nat.find h at hq
-  exact not_lt.mp fun h3 => h1 ⟨hq.trans h2, h3⟩
-
-/-- the common part of two coordinates taken away -/
-def V.red (v : V) : V := ⟨v.a - v.b, v.b - v.a, v.c - v.d, v.d - v.c⟩
-
-theorem red_x (v : V) : v.red.x = v.x := by
-  simp only [V.red, V.x]
-  rcases le_total v.a v.b with h | h
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_sub h]; push_cast; ring
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_sub h]; push_cast; ring
-theorem red_y (v : V) : v.red.y = v.y := by
-  simp only [V.red, V.y]
-  rcases le_total v.c v.d with h | h
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_sub h]; push_cast; ring
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_sub h]; push_cast; ring
-
-theorem hv_congr {u v : V} (hx : u.x = v.x) (hy : u.y = v.y) : hv W u = hv W v := by
-  have : u.pl = v.pl := by simp only [V.pl, hx, hy]
-  rw [← hull_support, ← hull_support, this]
-
-theorem nowVs_eq {α : Type} (R : Rot) (l : List V) (f : List V → α) :
-    nowVs R l f = f (l.map fun v => (R.ap v).red) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons v l ih =>
-    have : nowVs R (v :: l) f = now ((R.ap v).a - (R.ap v).b) fun a' =>
-      now ((R.ap v).b - (R.ap v).a) fun b' => now ((R.ap v).c - (R.ap v).d) fun c' =>
-      now ((R.ap v).d - (R.ap v).c) fun d' => nowVs R l fun l => f (⟨a', b', c', d'⟩ :: l) := rfl
-    rw [this]
-    simp only [now_eq, ih]; rfl
-
-/-- A rotated branch. -/
-def turned (R : Rot) (b : Br) : Br := ⟨R.r * b.G, b.vs.map fun v => (R.ap v).red⟩
-
-theorem nowB_eq {α : Type} (R : Rot) (l : List Br) (f : List Br → α) :
-    nowB R l f = f (l.map (turned R)) := by
-  induction l generalizing f with
-  | nil => rfl
-  | cons b l ih =>
-    have : nowB R (b :: l) f = now (R.r * b.G) fun g => nowVs R b.vs fun vs =>
-      nowB R l fun l => f (⟨g, vs⟩ :: l) := rfl
-    rw [this]
-    simp only [now_eq, nowVs_eq, ih]; rfl
-
-theorem sumV_turned (R : Rot) (b : Br) : sumV W (turned R b).vs = sumH W R b.vs := by
-  simp only [sumV, turned, sumH, List.map_map]
-  congr 1
-  refine List.map_congr_left fun v _ => ?_
-  exact hv_congr W (red_x _) (red_y _)
 
 /-! ## The case tree -/
 
-/-- The meaning of a checked tree. In the middle of the list of children, `todo` holds the branches
-that are still to come and `early` those before them. -/
-def Good (D : ℕ) (B : List Br) (mode : Mode) (p : List Ent) (prior : List (V × V)) : Prop :=
-  Escapes W D B → (∀ e ∈ p, EntOK W D e) → (∀ x ∈ prior, rk W x.1 ≤ rk W x.2) →
-    match mode with
+/-- The path `p` of rotations and the comparisons `prior` are impossible together. With `some (R, k)`,
+the same for the rotation `R` and all its branches from `k` on. -/
+def Holds (D : ℕ) (B : List Br) (m : Option Sel) (p : List Sel) (prior : List (ℕ × ℕ)) : Prop :=
+  Escapes W D B → (∀ s ∈ p, SelOK W D B s) → (∀ x ∈ prior, rk W (un x.1) ≤ rk W (un x.2)) →
+    match m with
     | none => False
-    | some (todo, early) => (∀ b ∈ early, D * sumV W b.vs ≤ (b.G : ℝ)) →
-      ∀ k < todo.length, (((brAt todo k).G : ℝ) ≤ D * sumV W (brAt todo k).vs) →
-        ¬ ∀ q < k, D * sumV W (brAt todo q).vs ≤ ((brAt todo q).G : ℝ)
+    | some s => ∀ j, s.2 ≤ j → ¬ SelOK W D B (s.1, j)
 
-variable {D : ℕ} {B : List Br} {prior : List (V × V)}
+/-- The holes of a tree are proven. -/
+def Tree.Holes (D : ℕ) (B : List Br) (t : Tree) : Option Sel → List Sel → List (ℕ × ℕ) → Prop :=
+  Tree.rec (motive := fun _ => Option Sel → List Sel → List (ℕ × ℕ) → Prop)
+    (fun _ _ _ _ => True)
+    (fun _ p q => Holds W D B none p q)
+    (fun u v _ _ iha ihb _ p q => iha none p ((u, v) :: q) ∧ ihb none p ((v, u) :: q))
+    (fun R _ ih _ p q => ih (some (R, 0)) p q)
+    (fun _ _ iha ihr m p q => Option.rec (motive := fun _ => Prop) True
+      (fun s => iha none (s :: p) q ∧ ihr (some (s.1, Nat.succ s.2)) p q) m)
+    (fun _ _ _ => True) t
 
-theorem brAt_map (R : Rot) (B : List Br) (k : ℕ) (hk : k < B.length) :
-    brAt (B.map (turned R)) k = turned R (brAt B k) := by
-  rw [brAt, brAt, nth_getElem _ _ _ (by simpa using hk), nth_getElem _ _ _ hk]; simp
+section
+variable {W} {D : ℕ} {B : List Br} {m : Option Sel} {p : List Sel} {q : List (ℕ × ℕ)}
 
-theorem Good.of_check (hD : 0 < D) (T : Tree) {mode : Mode} {p : List Ent}
-    (h : T.check D B mode p prior = true) : Good W D B mode p prior := by
-  induction T generalizing mode p prior with
-  | leaf l => cases mode with
-    | none => exact fun _ hp hq => leaf_sound W hD hp hq h
+theorem Holes.leaf (l : Leaf) : (Tree.leaf l).Holes W D B m p q := trivial
+theorem Holes.nil : Tree.nil.Holes W D B m p q := trivial
+theorem Holes.hole (h : Holds W D B none p q) : Tree.hole.Holes W D B m p q := h
+theorem Holes.cmp {u v : ℕ} {a b : Tree} (ha : a.Holes W D B none p ((u, v) :: q))
+    (hb : b.Holes W D B none p ((v, u) :: q)) : (Tree.cmp u v a b).Holes W D B m p q := ⟨ha, hb⟩
+theorem Holes.rot {R : Rot} {a : Tree} (h : a.Holes W D B (some (R, 0)) p q) :
+    (Tree.rot R a).Holes W D B m p q := h
+theorem Holes.cons {R : Rot} {k : ℕ} {a r : Tree} (ha : a.Holes W D B none ((R, k) :: p) q)
+    (hr : r.Holes W D B (some (R, Nat.succ k)) p q) : (Tree.cons a r).Holes W D B (some (R, k)) p q :=
+  ⟨ha, hr⟩
+
+end
+
+theorem check_sound {D : ℕ} (hD : 0 < D) {B : List Br} (hB : ∀ b ∈ B, b.Small) (t : Tree)
+    {m : Option Sel} {p : List Sel} {prior : List (ℕ × ℕ)} (hg : t.good = true)
+    (h : t.check D B m p prior = true) (hh : t.Holes W D B m p prior) : Holds W D B m p prior := by
+  induction t generalizing m p prior with
+  | leaf l => cases m with
+    | none => exact fun _ hp hq => leaf_sound W hD hB hp hq h
     | some s => exact absurd h (by simp [Tree.check])
-  | cmp u v a b iha ihb => cases mode with
+  | hole => cases m with
+    | none => exact hh
+    | some s => exact absurd h (by simp [Tree.check])
+  | cmp u v a b iha ihb => cases m with
     | none =>
       have h' : (a.check D B none p ((u, v) :: prior) && b.check D B none p ((v, u) :: prior)) = true := by
-        rw [← both_eq]; exact h
-      simp only [Bool.and_eq_true] at h'
+        rw [← and_eq]; exact h
+      have hg' : (a.good && b.good) = true := by rw [← and_eq]; exact hg
+      simp only [Bool.and_eq_true] at h' hg'
       intro hE hp hq
-      rcases le_total (rk W u) (rk W v) with h1 | h1
-      · exact iha h'.1 hE hp (by simpa using ⟨h1, fun a b hab => hq (a, b) hab⟩)
-      · exact ihb h'.2 hE hp (by simpa using ⟨h1, fun a b hab => hq (a, b) hab⟩)
+      rcases le_total (rk W (un u)) (rk W (un v)) with h1 | h1
+      · exact iha hg'.1 h'.1 hh.1 hE hp (by simpa using ⟨h1, fun a b hab => hq (a, b) hab⟩)
+      · exact ihb hg'.2 h'.2 hh.2 hE hp (by simpa using ⟨h1, fun a b hab => hq (a, b) hab⟩)
     | some s => exact absurd h (by simp [Tree.check])
-  | rot R kids ih => cases mode with
+  | rot R kids ih => cases m with
     | none =>
-      have h' : (R.ok && nowB R B fun l => kids.check D B (some (l, [])) p prior) = true := by
-        rw [← both_eq]; exact h
-      rw [Bool.and_eq_true, nowB_eq] at h'
+      have hg' : (R.ok && kids.good) = true := by rw [← and_eq]; exact hg
+      rw [Bool.and_eq_true] at hg'
       intro hE hp hq
-      obtain ⟨k, hk, h1, h2⟩ := exists_first W hE R h'.1
-      change k < B.length at hk
-      refine ih h'.2 hE hp hq (by simp) k (by simpa using hk) ?_ (fun q hqk => ?_)
-      · rw [brAt_map R B k hk, sumV_turned]
-        change ((R.r * (brAt B k).G : ℕ) : ℝ) ≤ _
-        push_cast; exact h1
-      · rw [brAt_map R B q (hqk.trans hk), sumV_turned]
-        change _ ≤ ((R.r * (brAt B q).G : ℕ) : ℝ)
-        push_cast; exact h2 q hqk
+      obtain ⟨k, hk⟩ := exists_first W hE R hg'.1
+      exact ih hg'.2 h hh hE hp hq k (Nat.zero_le _) hk
     | some s => exact absurd h (by simp [Tree.check])
-  | cons a rest iha ihr => cases mode with
+  | cons a rest iha ihr => cases m with
     | none => exact absurd h (by simp [Tree.check])
     | some s =>
-      obtain ⟨todo, early⟩ := s
-      cases todo with
-      | nil => exact absurd h (by simp [Tree.check])
-      | cons b todo =>
-        have h' : (a.check D B none (⟨b, early⟩ :: p) prior &&
-            rest.check D B (some (todo, b :: early)) p prior) = true := by
-          rw [← both_eq]; exact h
-        simp only [Bool.and_eq_true] at h'
-        intro hE hp hq he k hk h1 h2
-        cases k with
-        | zero =>
-          refine iha h'.1 hE (fun e hm => ?_) hq
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact ⟨h1, he⟩
-          · exact hp e hm
-        | succ k =>
-          refine ihr h'.2 hE hp hq (fun c hc => ?_) k (by simpa using hk) h1
-            (fun q hqk => h2 (q + 1) (by omega))
-          rcases List.mem_cons.mp hc with rfl | hc
-          · exact h2 0 (by omega)
-          · exact he c hc
-  | nil => cases mode with
+      obtain ⟨R, k⟩ := s
+      have h' : (a.check D B none ((R, k) :: p) prior &&
+          rest.check D B (some (R, k + 1)) p prior) = true := by rw [← and_eq]; exact h
+      have hg' : (a.good && rest.good) = true := by rw [← and_eq]; exact hg
+      simp only [Bool.and_eq_true] at h' hg'
+      intro hE hp hq j hj hs
+      rcases eq_or_lt_of_le hj with e | hj
+      · change k = j at e
+        subst e
+        refine iha hg'.1 h'.1 hh.1 hE (fun s hs' => ?_) hq
+        rcases List.mem_cons.mp hs' with rfl | hs'
+        · exact hs
+        · exact hp s hs'
+      · exact ihr hg'.2 h'.2 hh.2 hE hp hq j hj hs
+  | nil => cases m with
     | none => exact absurd h (by simp [Tree.check])
     | some s =>
-      obtain ⟨todo, early⟩ := s
-      cases todo with
-      | nil => intro _ _ _ _ k hk; exact absurd hk (by simp)
-      | cons b todo => exact absurd h (by simp [Tree.check])
+      intro _ _ _ j hj hs
+      have h1 : s.2 = len B := Nat.beq_eq.mp h
+      rw [len_eq] at h1
+      have := hs.2.1
+      change j < B.length at this
+      omega
 
-theorem pick_spec {f : Ent → Bool} (R : Rot) (l : List Br) (k : ℕ) (w : List Br)
-    (h : pick (l.map (turned R)) k w f = true) (hk : k < l.length)
-    (h1 : (R.r * (brAt l k).G : ℝ) ≤ D * sumH W R (brAt l k).vs)
-    (h2 : ∀ q < k, D * sumH W R (brAt l q).vs ≤ (R.r * (brAt l q).G : ℝ))
-    (hw : ∀ b ∈ w, D * sumV W b.vs ≤ (b.G : ℝ)) : ∃ e, EntOK W D e ∧ f e = true := by
-  induction l generalizing k w with
-  | nil => simp at hk
-  | cons b l ih => cases k with
-    | zero =>
-      refine ⟨⟨turned R b, w⟩, ⟨?_, hw⟩, h⟩
-      rw [sumV_turned]
-      change ((R.r * b.G : ℕ) : ℝ) ≤ _
-      push_cast; exact h1
-    | succ k =>
-      refine ih k (turned R b :: w) h (by simpa using hk) h1 (fun q hq => h2 (q + 1) (by omega)) ?_
-      intro c hc
-      rcases List.mem_cons.mp hc with rfl | hc
-      · rw [sumV_turned]
-        change _ ≤ ((R.r * b.G : ℕ) : ℝ)
-        push_cast; exact h2 0 (by omega)
-      · exact hw c hc
-
-theorem nowP_spec (p : List Sel) (hp : ∀ s ∈ p, SelOK W D B s) {f : List Ent → Bool}
-    (h : nowP B p f = true) : ∃ q, (∀ e ∈ q, EntOK W D e) ∧ f q = true := by
-  induction p generalizing f with
-  | nil => exact ⟨[], by simp, h⟩
-  | cons s p ih =>
-    have h' : nowB s.1 B (fun l => pick l s.2 [] fun e => nowP B p fun p => f (e :: p)) = true := h
-    rw [nowB_eq] at h'
-    obtain ⟨hk, h1, h2⟩ := hp s (by simp)
-    obtain ⟨e, he, h3⟩ := pick_spec W s.1 B s.2 [] h' hk h1 h2 (by simp)
-    obtain ⟨q, hq, h4⟩ := ih (fun s hs => hp s (by simp [hs])) h3
-    exact ⟨e :: q, by simpa using ⟨he, hq⟩, h4⟩
-
-/-- The path `p` of rotations and the comparisons `prior` are impossible together. With a mode, the
-same for a rotation and all its branches from a number on. -/
-def Holds (D : ℕ) (B : List Br) (mode : Option Sel) (p : List Sel) (prior : List (V × V)) : Prop :=
-  Escapes W D B → (∀ s ∈ p, SelOK W D B s) → (∀ x ∈ prior, rk W x.1 ≤ rk W x.2) →
-    match mode with
-    | none => False
-    | some (R, k) => ∀ j, k ≤ j → ¬ SelOK W D B (R, j)
-
-variable {p : List Sel}
-
-theorem Holds.cmp {u v : V} (h1 : Holds W D B none p ((u, v) :: prior))
-    (h2 : Holds W D B none p ((v, u) :: prior)) : Holds W D B none p prior := by
-  intro hE hp hq
-  rcases le_total (rk W u) (rk W v) with h | h
-  · exact h1 hE hp (by simpa using ⟨h, fun a b hab => hq (a, b) hab⟩)
-  · exact h2 hE hp (by simpa using ⟨h, fun a b hab => hq (a, b) hab⟩)
-
-theorem Holds.rot {R : Rot} (hR : R.ok = true) (h : Holds W D B (some (R, 0)) p prior) :
-    Holds W D B none p prior := by
-  intro hE hp hq
-  obtain ⟨k, hs⟩ := exists_first W hE R hR
-  exact h hE hp hq k (Nat.zero_le _) hs
-
-theorem Holds.cons {R : Rot} {k : ℕ} (h1 : Holds W D B none ((R, k) :: p) prior)
-    (h2 : Holds W D B (some (R, k + 1)) p prior) : Holds W D B (some (R, k)) p prior := by
-  intro hE hp hq j hj hs
-  rcases eq_or_lt_of_le hj with rfl | hj
-  · refine h1 hE (fun s hs' => ?_) hq
-    rcases List.mem_cons.mp hs' with rfl | hs'
-    · exact hs
-    · exact hp s hs'
-  · exact h2 hE hp hq j hj hs
-
-theorem Holds.nil {R : Rot} {k : ℕ} (h : Nat.beq k B.length = true) :
-    Holds W D B (some (R, k)) p prior := by
-  intro _ _ _ j hj hs
-  have := Nat.beq_eq.mp h
-  have := hs.1
-  change j < B.length at this
-  omega
-
-theorem Holds.of_check (hD : 0 < D) (T : Tree) (h : T.checkPart D B p prior = true) :
-    Holds W D B none p prior := by
-  intro hE hp hq
-  obtain ⟨q, h1, h2⟩ := nowP_spec W p hp h
-  exact Good.of_check W hD T h2 hE h1 hq
+theorem Holds.of_check {D : ℕ} (hD : 0 < D) {B : List Br} (hB : ∀ b ∈ B, b.Small) (t : Tree)
+    {p : List Sel} {prior : List (ℕ × ℕ)} (h : t.checkPart D B p prior = true)
+    (hh : t.Holes W D B none p prior) : Holds W D B none p prior := by
+  have h' : (t.good && t.check D B none p prior) = true := by rw [← and_eq]; exact h
+  rw [Bool.and_eq_true] at h'
+  exact check_sound W hD hB t h'.1 h'.2 hh
 
 end Witness
 

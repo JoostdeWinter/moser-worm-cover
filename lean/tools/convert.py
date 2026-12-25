@@ -1,13 +1,26 @@
 """Turn a proof (the JSON format of moser-worm-cover, or the older nested form)
 into the integer form that the Lean checker reads.
-Usage: python3 convert.py proof.json[.xz|.gz] directory [files] [cases per part]"""
+Usage: python3 convert.py proof.json[.xz|.gz] directory [files] [most cases in a piece]
+
+The case tree is cut into connected pieces. Each file k.txt starts with the number of its first
+piece, the number of pieces, and the balanced sets of sides (bound left out). A piece starts with
+the choices that lead to it, last one first: the rotations (cosine and sine times r, then r) with
+the number of the branch, and the comparisons. Then its tree follows in preorder:
+
+  R c s r   a rotation, followed by one subtree for each branch
+  Cxxxx     a comparison of two labels, followed by two subtrees
+  H         a hole: the next piece of the proof comes here
+  L... w w  a final case: all small numbers as one character each, then the weights
+
+A label is given by two characters: the number of rotations to go back on the path and the
+number of the side in the selected balanced set. `~` stands for the floor and the top contacts."""
 from fractions import Fraction as Q
 from math import gcd, lcm
 from pathlib import Path
 import json, gzip, lzma, os, sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import verify as V   # the checker of this repository
-sys.setrecursionlimit(10000)
+sys.setrecursionlimit(100000)
 
 def load(name):
     op = gzip.open if name.endswith('gz') else lzma.open if name.endswith('xz') else open
@@ -35,6 +48,7 @@ def nested(T):
         return ['l',next(rows),[list(p) for p in zip(keys,w)]]
     return go
 
+DOWN = {(0,-1):0,(0,-2):1,(0,1):2}
 SPECIAL = {0:(0,-1),1:(0,-2),2:(0,1)}
 def prim(v):
     if type(v) is int:
@@ -42,6 +56,11 @@ def prim(v):
     x, y = v[0], v[1]
     g = gcd(x,y)
     return (x//g,y//g)
+CH = [chr(48+i) for i in range(79)]
+
+def short(x):
+    s = str(x); t = s.rstrip('0')
+    return s if len(s)-len(t) < 3 else '%se%d'%(t,len(s)-len(t))
 
 class Conv:
     def __init__(self, proof):
@@ -55,18 +74,15 @@ class Conv:
         self.fac = [Q(a[0])/n[0] if n[0] else Q(a[1])/n[1] for a,n in zip(self.N,C.normals)]
         self.D = lcm(*(x.denominator for x in h))
         self.g = [int(x*self.D) for x in h]
-        self.T, self.kap, self.B = [], [], []
+        self.kap, self.B = [], []
         for b in C.branches:
             w = [q/self.fac[i] for i,q in b]      # weights for N_i
             k = Q(lcm(*(q.denominator for q in w)))
             z = [int(q*k) for q in w]
             k /= gcd(*z); z = [int(q*k) for q in w]
-            self.T.append([(i,a) for (i,_),a in zip(b,z)])
             self.kap.append(k)
             self.B.append((sum(a*self.g[i] for (i,_),a in zip(b,z)),[(a*self.N[i][0],a*self.N[i][1]) for (i,_),a in zip(b,z)]))
-        self.picks = C.picks
         self.stat = [0,0,0]
-        self.bits = []
 
     def rot(self, t):
         w = Q(t); a, b = w.numerator, w.denominator
@@ -74,13 +90,18 @@ class Conv:
         g = gcd(c,s,d)
         return c//g, s//g, d//g
 
+    def turned(self, r, k):
+        c, s, _ = r
+        return [(c*x-s*y,s*x+c*y) for x,y in self.B[k][1]]
+
     def walk(self, node, path, prior):
-        """The tree with nodes (kind, data, children, number of cases)."""
+        """The tree with nodes (kind, data, children, number of cases). The path holds
+        the contacts, the rotation, the branch, and the labels: primitive vector -> (side, vector)."""
         if node[0] == 'r':
             r = self.rot(node[1])
-            rows = self.C.rows(node[1])
             self.stat[0] += 1
-            kids = [self.walk(node[2+k],path+[(row,r,k)],prior) for k,row in enumerate(rows)]
+            kids = [self.walk(node[2+k],path+[(row,r,k,{prim(v):(i,v) for i,v in enumerate(self.turned(r,k))})],prior)
+                    for k,row in enumerate(self.C.rows(node[1]))]
             return ('R',r,kids,sum(k[3] for k in kids))
         if node[0] == 'o':
             c = node[1]
@@ -91,23 +112,34 @@ class Conv:
             self.stat[1] += 1
             kids = [self.walk(rest[0],path,prior+[(ids[i],ids[j])]),
                     self.walk(rest[1],path,prior+[(ids[j],ids[i])])]
-            return ('C',(prim(ids[i]),prim(ids[j])),kids,sum(k[3] for k in kids))
+            return ('C',[self.ref(prim(ids[x]),path)[1] for x in (i,j)],kids,sum(k[3] for k in kids))
         self.stat[2] += 1
         return ('L',self.leaf(node[1],node[2],path,prior),[],1)
+
+    def ref(self, u, path):
+        """The vector of a label and its place on the path."""
+        if u in DOWN: return u, (78,DOWN[u])
+        for e,p in enumerate(reversed(path)):
+            if u in p[3]:
+                i, v = p[3][u]
+                return v, (e,i)
+        raise ValueError('label')
 
     def leaf(self, es, kw, path, prior):
         ids = V.labels([p[0] for p in path],es,prior)
         n = len(ids)
         r = sum(v[0] > 0 for v in ids[3:])
         new = lambda c: c if c < 2 else r+2 if c == 2 else c-1 if c < 3+r else c
-        A = [None]*n
-        for c,v in enumerate(ids): A[new(c)] = prim(v)
-        assert len(set(A)) == n
+        A, refs, P = [None]*n, [None]*n, [None]*n
+        for c,v in enumerate(ids):
+            P[new(c)] = prim(v)
+            A[new(c)], refs[new(c)] = self.ref(prim(v),path)
+        assert len(set(P)) == n
         index = {v:c for c,v in enumerate(ids)}
         at = lambda v: new(v if type(v) is int else index[v])
         # real weights of the integer rows
-        sup, flo, st, wk = [], Q(0), [], []
-        names = [('s',e,None) for e in es]+[('w',e,q) for e in es for q in range(path[e][2])]
+        sup, flo, row = [], Q(0), []
+        names = [(e,None) for e in es]+[(e,q) for e in es for q in range(path[e][2])]
         rows = [path[e][0][1] for e in es]
         for e in es: rows += path[e][0][2]
         L = len(path)
@@ -116,22 +148,24 @@ class Conv:
                 i, j = divmod(k,n)
                 v = ids[i]
                 f = Q(2 if v == 1 else 1) if type(v) is int else Q(v[2],gcd(v[0],v[1]))
+                a, p = A[new(i)], P[new(i)]
+                f *= Q(a[0],p[0]) if p[0] else Q(a[1],p[1])
                 sup.append((new(i),new(j),Q(w)/f))
             elif k == n*n:
                 flo = Q(w)
             else:
-                kind, e, q = names[k-n*n-1]
-                hr, row = rows[k-n*n-1]
-                (_, (c,s,d), kk) = path[e]
-                b = kk if kind == 's' else q
-                z = [at(t[0]) for t in row]
-                # row = +- sum w_i M n_i ; the integer row is d*kap times that
-                W = Q(w)/(d*self.kap[b])
-                (st if kind == 's' else wk).append((L-1-e,W,z) if kind == 's' else (L-1-e,q,W,z))
-        allw = [x[2] for x in sup]+[flo]+[x[1] for x in st]+[x[2] for x in wk]
-        big = max(allw); low = min(x for x in allw if x > 0)
-        pri = [(prim(a),prim(b)) for a,b in prior]
-        P2 = [(pt[1],pt[2]) for pt in reversed(path)]
+                e, q = names[k-n*n-1]
+                _, zs = rows[k-n*n-1]
+                _, (c,s,d), kk, _ = path[e]
+                b = kk if q is None else q
+                # the integer row is d*kap times the given one
+                row.append((L-1-e,0 if q is None else q+1,Q(w)/(d*self.kap[b]),[at(t[0]) for t in zs]))
+        row.sort(key=lambda t: t[:2])
+        allw = [x[2] for x in sup]+[flo]+[x[2] for x in row]
+        low = min(x for x in allw if x > 0)
+        idx = {v:i for i,v in enumerate(P)}
+        cand = [(idx[prim(a)],idx[prim(b)],len(prior)-1-q) for q,(a,b) in enumerate(prior)
+                if prim(a) in idx and prim(b) in idx]
         for bits,digits in [(b,d) for b in (4,6,8,12,16,24,40) for d in (3,4,6,10,60)]:
             S = Q(2)**bits/low
             R = lambda x: int(x*S+Q(1,2))
@@ -139,133 +173,132 @@ class Conv:
                 """Round to a few digits."""
                 x = R(x); k = max(len(str(x))-digits,0)
                 return (x+5*10**k//10)//10**k*10**k
-            lf = dict(R=A[2:2+r],L=A[r+3:],sup=[(i,j,few(w)) for i,j,w in sup if R(w)],flo=few(flo),
-                      st=[(e,R(w),z) for e,w,z in st if R(w)],wk=[(e,q,R(w),z) for e,q,w,z in wk if R(w)])
-            res = self.check(lf,A,r,P2,pri)
+            sup1 = [(i,j,few(w)) for i,j,w in sup if R(w)]
+            row1 = [(e,k,R(w),z) for e,k,w,z in row if R(w)]
+            res = self.check(sup1,few(flo),row1,A,r,path,cand)
             if res: break
         else:
             raise ValueError('leaf fails')
-        self.bits.append((bits,digits))
-        lf['pr'], lf['fs'] = res
-        # the checker keeps the earlier branches of a rotation in reverse order
-        lf['wk'] = [(e,P2[e][1]-1-q,w,z) for e,q,w,z in lf['wk']]
-        return lf
+        return self.text(refs,r,sup1,few(flo),row1,*res)
 
-    def check(self, lf, A, r, path, pri):
-        n = len(A)
+    def check(self, sup, flo, row, A, r, path, cand):
+        n, L = len(A), len(path)
         X = [[0,0] for _ in A]
         def add(i,x,y):
             X[i][0] += x; X[i][1] += y
-        for i,j,w in lf['sup']:
+        rhs, total, size = 0, 2*flo, lambda v: abs(v[0])+abs(v[1])
+        for i,j,w in sup:
             x, y = A[i]
             add(i,w*x,w*y); add(j,-w*x,-w*y)
-        add(1,lf['flo'],0); add(0,-lf['flo'],0)
-        rhs = 0
-        for e,b,w,z in [(e,path[e][1],w,z) for e,w,z in lf['st']]+[(e,q,-w,z) for e,q,w,z in lf['wk']]:
-            c, s, d = path[e][0]
-            G, vs = self.B[b]
-            rhs += w*d*G
-            assert len(vs) == len(z)
-            for (x,y),k in zip(vs,z):
-                add(k,w*(c*x-s*y),w*(s*x+c*y))
-        if rhs <= 0 or self.total(lf,A,path) >= 2**112: return None
+            total += 2*w*size(A[i])
+        add(1,flo,0); add(0,-flo,0)
+        for e,k,w,z in row:
+            _, R, kk, _ = path[L-1-e]
+            b = k-1 if k else kk
+            if k: w = -w
+            rhs += w*R[2]*self.B[b][0]
+            for (x,y),c in zip(self.turned(R,b),z):
+                add(c,w*x,w*y); total += abs(w)*size((x,y))
+        if rhs <= 0 or total >= 2**112: return None
         M = (rhs*rhs-1)//(self.D**2)
         S = [(0,0)]
         for x,y in X: S.append((S[-1][0]+x,S[-1][1]+y))
         assert S[-1] == (0,0)
-        used, fs = [], []
-        idx = {v:i for i,v in enumerate(A)}
-        cand = [(idx[a],idx[b]) for a,b in pri if a in idx and b in idx]
+        used, fs = [], {}
         inn = lambda i,j,x: i <= x < j
         for i in range(1,n+1):
             co = i <= r+2
-            js = range(1,n+1) if i == 1 else range(2,r+3) if co else range(r+3,n+1)
-            ex = lambda ab: (inn(i,j,ab[0]) and not inn(i,j,ab[1])) if co else (inn(i,j,ab[1]) and not inn(i,j,ab[0]))
+            js = range(2,n+1) if i == 1 else range(i+1,r+3) if co else range(i+1,n+1)
+            ex = lambda j,ab: (inn(i,j,ab[0]) and not inn(i,j,ab[1])) if co else (inn(i,j,ab[1]) and not inn(i,j,ab[0]))
+            left = [j for j in js if (S[i][0]-S[j][0])**2+(S[i][1]-S[j][1])**2 > M]
             f = []
-            for j in js:
-                p, q = S[i], S[j]
-                if (p[0]-q[0])**2+(p[1]-q[1])**2 <= M: continue
-                f.append(j)
-                if j <= i or any(ex(ab) for ab in used): continue
-                for ab in cand:
-                    if ex(ab):
-                        used.append(ab); break
-                else: return None
-            fs.append(f)
+            while left:
+                # prefer comparisons that are used already
+                every = used+[c for c in cand if c not in used]
+                best = max(range(len(every)),key=lambda q: (sum(ex(j,every[q]) for j in left),-q),default=None)
+                if best is None or not any(ex(j,every[best]) for j in left): return None
+                if best >= len(used):
+                    old = [q for q,c in enumerate(used) if any(ex(j,c) for j in left)]
+                    if old: best = old[0]
+                    else: used.append(every[best]); best = len(used)-1
+                f.append(best); left = [j for j in left if not ex(j,used[best])]
+            if f: fs[i] = f
         return used, fs
 
-    def total(self, lf, A, path):
-        """A bound for all partial sums."""
-        s = lambda v: abs(v[0])+abs(v[1])
-        t = 2*lf['flo']+sum(2*w*s(A[i]) for i,_,w in lf['sup'])
-        for b,e,w in [(path[e][1],e,w) for e,w,_ in lf['st']]+[(q,e,w) for e,q,w,_ in lf['wk']]:
-            c, d, _ = path[e][0]
-            t += w*sum(abs(c*x-d*y)+abs(d*x+c*y) for x,y in self.B[b][1])
-        self.most = max(getattr(self,'most',0),t)
-        return t
+    def text(self, refs, r, sup, flo, row, used, fs):
+        n = len(refs)
+        c, w = [r,n-r-3], []
+        for z in list(range(2,2+r))+list(range(r+3,n)): c += refs[z]
+        c.append(len(sup))
+        for i,j,a in sup: c += [i,j]; w.append(short(a))
+        w.append(short(flo)); c.append(len(row))
+        last = 0
+        for e,k,a,z in row:
+            assert len(z) == 3
+            c += [e-last,k]+z; w.append(short(a)); last = e
+        c.append(len(used))
+        for t in used: c += t
+        c.append(len(fs))
+        assert len(used) < 16 and all(len(f) < 8 for f in fs.values())
+        for i,f in fs.items(): c += [n-i,len(f)]+f
+        return 'L'+''.join(CH[x] for x in c)+' '+' '.join(w)
 
-def short(x):
-    s = str(x); t = s.rstrip('0')
-    return s if len(s)-len(t) < 3 else '%se%d'%(t,len(s)-len(t))
+def line(kind, data):
+    if kind == 'R': return 'R %d %d %d'%data
+    if kind == 'C': return 'C'+''.join(CH[x] for p in data for x in p)
+    return data
 
-class Writer:
-    """Text with a table of vectors in front."""
-    def __init__(self):
-        self.tab, self.out = {}, []
-    def v(self, u):
-        return self.tab.setdefault(u,len(self.tab))
-    def tree(self, t, parts=None):
-        kind, data, kids, size = t
-        if parts is not None and id(t) in parts:
-            self.out.append('P'); return
-        if kind == 'R':
-            self.out.append('R %d %d %d'%data)
-        elif kind == 'C':
-            self.out.append('C %d %d'%(self.v(data[0]),self.v(data[1])))
-        else:
-            lf = data
-            w = ['L',len(lf['R']),len(lf['L'])]+[self.v(u) for u in lf['R']+lf['L']]
-            n = max([q[0] for q in lf['sup']],default=-1)+1
-            w += [n]
-            for i in range(n):
-                g = [q for q in lf['sup'] if q[0] == i]
-                w += [len(g)]+[short(x) for q in g for x in q[1:]]
-            w += [short(lf['flo']),len(lf['st'])]
-            for e,a,z in lf['st']: w += [e,short(a),len(z)]+z
-            w += [len(lf['wk'])]
-            for e,q,a,z in lf['wk']: w += [e,q,short(a),len(z)]+z
-            w += [len(lf['pr'])]+[x for q in lf['pr'] for x in q]+[len(lf['fs'])]
-            for f in lf['fs']: w += [len(f)]+f
-            self.out.append(' '.join(map(str,w)))
-        for k in kids:
-            self.tree(k,parts)
-    def text(self, head=''):
-        return head+' '.join([str(len(self.tab))]+['%d %d'%u for u in self.tab])+'\n'+'\n'.join(self.out)
+def back(p, k):
+    """A label seen from k rotations further on."""
+    return p if p[0] == 78 else (p[0]+k,p[1])
 
-def split(t, n):
-    return [t] if t[3] <= n else [p for k in t[2] for p in split(k,n)]
+def cut(t, n):
+    """Cut the tree into connected pieces of at most n cases. Returns the text of the pieces in
+    preorder and their numbers of cases."""
+    left, roots = {}, set()
+    def up(x):
+        for k in x[2]: up(k)
+        if not x[2]: left[id(x)] = 1; return
+        total = sum(left[id(k)] for k in x[2])
+        for k in sorted(x[2],key=lambda k: -left[id(k)]):
+            if total <= n: break
+            roots.add(id(k)); total -= left[id(k)]
+        left[id(x)] = total
+    up(t); roots.add(id(t))
+    out = []
+    def down(x, path, prior, text):
+        if id(x) in roots:
+            if text is not None: text.append('H')
+            text = [' '.join(map(str,[len(path)]+[y for (r,k) in path for y in r+(k,)]))+' P'+
+                    ''.join(CH[y] for d,uv in prior for p in uv for y in back(p,len(path)-d))]
+            out.append((text,left[id(x)]))
+        text.append(line(x[0],x[1]))
+        if x[0] == 'R':
+            for i,k in enumerate(x[2]): down(k,[(x[1],i)]+path,prior,text)
+        elif x[0] == 'C':
+            u, v = x[1]
+            down(x[2][0],path,[(len(path),(u,v))]+prior,text)
+            down(x[2][1],path,[(len(path),(v,u))]+prior,text)
+    down(t,[],[],None)
+    return out
 
 if __name__ == '__main__':
     proof = load(sys.argv[1])
     out = sys.argv[2]
     files = int(sys.argv[3]) if len(sys.argv) > 3 else 1
-    n = int(sys.argv[4]) if len(sys.argv) > 4 else 60
+    n = int(sys.argv[4]) if len(sys.argv) > 4 else 100
     K = Conv(proof)
     root = proof['root'] if 'root' in proof else nested(proof['tree'])(len(proof['branches']))
     t = K.walk(root,[],[])
-    if len(sys.argv) > 5:
-        import pickle; pickle.dump(t,open(sys.argv[5],'wb'))
-    parts = split(t,n)
+    parts = cut(t,n)
     os.makedirs(out,exist_ok=True)
-    W = Writer(); W.tree(t,{id(p) for p in parts})
-    open(out+'/top.txt','w').write(W.text())
+    head = ' '.join(map(str,[len(K.B)]+[x for _,vs in K.B for x in [len(vs)]+[y for v in vs for y in v]]))
     total, done, at = t[3], 0, 0
     for k in range(files):
-        W = Writer(); a = at
+        a = at; lines = []
         while at < len(parts) and (k == files-1 or done < total*(k+1)/files):
-            W.tree(parts[at]); done += parts[at][3]; at += 1
-        open(out+'/%d.txt'%k,'w').write(W.text('%d %d '%(a,at-a)))
+            lines += parts[at][0]; done += parts[at][1]; at += 1
+        with open(out+'/%d.txt'%k,'w') as f:
+            f.write('%d %d %s\n'%(a,at-a,head)+'\n'.join(lines))
     assert at == len(parts) and done == total
-    from collections import Counter
-    print('rotations, comparisons, cases:',K.stat,'parts:',len(parts))
-    print('bits and digits:',Counter(K.bits).most_common(12),'largest total: 2 ^',__import__('math').log2(K.most))
+    print('rotations, comparisons, cases:',K.stat,'pieces:',len(parts),'largest:',max(p[1] for p in parts))

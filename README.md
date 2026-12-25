@@ -24,7 +24,7 @@ python3 audit.py    # about 40 seconds on two cores
 | `cover.json.xz` | the shape and the proof (6 MB): 175,808 final cases, 19,100 rotations, 3,907 comparisons |
 | `verify.py` | first checker |
 | `audit.py` | second checker, written separately |
-| `lean/` | the proof in Lean 4 (about 40 minutes), with its own instructions |
+| `lean/` | the proof in Lean 4 (about 20 minutes), with its own instructions |
 | `controls.py` | damages the proof in ten ways and tests that both checkers notice (several minutes) |
 | `FORMAT.md` | the format of the proof file |
 | `paper/` | the written argument |

@@ -35,7 +35,7 @@ open MeasureTheory MoserWorm
 
 namespace MoserWorm.Polygon
 
-assemble_cases Octagon "data/octagon" 10
+assemble_cases Octagon
 
 /-- Every curve of length one fits in the shape after a rotation and a translation. -/
 theorem octagon_covers : IsConvexRigidUniversalCover octagon.K :=

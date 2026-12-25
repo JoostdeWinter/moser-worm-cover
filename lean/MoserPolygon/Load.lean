@@ -6,9 +6,9 @@ public meta import Lean
 /-!
 # Reading the case tree
 
-The commands below read a case tree from a text file and build the terms that
-the kernel checks. Nothing here needs to be trusted: a mistake would only make
-the kernel reject a proof.
+The case tree is cut into pieces. The commands below read the pieces from text files and build the
+terms that the kernel checks. Nothing here needs to be trusted: a mistake would only make the
+kernel reject a proof. `tools/convert.py` describes the files.
 -/
 
 public meta section
@@ -17,32 +17,48 @@ namespace MoserWorm.Polygon.Load
 
 open Lean Elab Command Meta
 
-inductive N where
-  | leaf (e : Expr)
-  | cmp (u v : Expr) (a b : N)
-  | rot (r : Expr) (kids : Array N)
-  /-- a subtree that is stored in another file -/
-  | part
-  deriving Inhabited
-
 def nat (n : Nat) : Expr := mkRawNatLit n
 def tNat : Expr := mkConst ``Nat
-def tV : Expr := mkConst ``V
-def pair (a b x y : Expr) : Expr :=
-  mkApp4 (mkConst ``Prod.mk [Level.zero, Level.zero]) a b x y
 def prod (a b : Expr) : Expr := mkApp2 (mkConst ``Prod [Level.zero, Level.zero]) a b
-def list (t : Expr) (l : List Expr) : Expr :=
-  l.foldr (fun x s => mkApp3 (mkConst ``List.cons [Level.zero]) t x s)
-    (mkApp (mkConst ``List.nil [Level.zero]) t)
-def vec (x y : Int) : Expr :=
-  mkApp4 (mkConst ``V.mk) (nat x.toNat) (nat (-x).toNat) (nat y.toNat) (nat (-y).toNat)
-def tNats : Expr := mkApp (mkConst ``List [Level.zero]) tNat
+def pair (a b x y : Expr) : Expr := mkApp4 (mkConst ``Prod.mk [Level.zero, Level.zero]) a b x y
+def list (t : Expr) : List Expr → Expr :=
+  let c := mkApp (mkConst ``List.cons [Level.zero]) t
+  let e := mkApp (mkConst ``List.nil [Level.zero]) t
+  fun l => l.foldr (fun x s => mkApp2 c x s) e
+def tNN : Expr := prod tNat tNat
+def tSel : Expr := prod (mkConst ``Rot) tNat
+def lNat := list tNat
+def lRow := list (mkConst ``Row)
+def lSup := list (mkConst ``Sup)
+def cRow : Expr := mkConst ``Row.mk
+def cSup : Expr := mkConst ``Sup.mk
+def cLeaf : Expr := mkConst ``Leaf.mk
+def cTree : Expr := mkConst ``Tree.leaf
+def small : Array Expr := (Array.range 79).map nat
+
+/-- A rotation with its cosine and sine. -/
+structure Turn where
+  c : Int
+  s : Int
+  e : Expr
+  deriving Inhabited
+
+/-- A selected rotation with the labels of its branch. -/
+structure Step where
+  sel : Expr
+  lab : Array Expr
+  deriving Inhabited
+
+abbrev Path := List Step
 
 structure S where
   tok : Array Substring.Raw
   pos : Nat := 0
-  /-- the table of vectors at the start of the file -/
-  tab : Array Expr := #[]
+  /-- the balanced sets -/
+  sets : Array (Array (Int × Int)) := #[]
+  /-- the small numbers of a line, one character each -/
+  chr : ByteArray := .empty
+  at_ : Nat := 0
 
 abbrev P := StateM S
 
@@ -54,176 +70,225 @@ def nm : P Nat := do
   | [a] => return a.toNat!
   | [a, b] => return a.toNat! * 10 ^ b.toNat!
   | _ => return 0
-def many {α} (n : Nat) (p : P α) : P (List α) := do
-  let mut a := #[]
+/-- a small number -/
+def ch : P Nat := modifyGet fun s => ((s.chr.get! s.at_).toNat - 48, { s with at_ := s.at_ + 1 })
+def chars (w : Substring.Raw) : P Unit :=
+  modify fun s => { s with chr := w.toString.toUTF8, at_ := 1 }
+def many {α} (n : Nat) (p : P α) : P (Array α) := do
+  let mut a := Array.mkEmpty n
   for _ in [0:n] do a := a.push (← p)
-  return a.toList
-def pvec : P Expr := do
-  let i ← nm
-  return (← get).tab[i]!
-def table : P Unit := do
-  let l ← many (← nm) (do return vec (← num) (← num))
-  modify fun s => { s with tab := l.toArray }
+  return a
 
-def t2 : Expr := prod tNat tNat
-def tl (t : Expr) : Expr := mkApp (mkConst ``List [Level.zero]) t
-def nats : P Expr := do return list tNat ((← many (← nm) nm).map nat)
-def pairs : P Expr := do
-  return list t2 (← many (← nm) (do return pair tNat tNat (nat (← nm)) (nat (← nm))))
-
-def pleaf : P Expr := do
-  let r ← nm
-  let l ← nm
-  let R ← many r pvec
-  let L ← many l pvec
-  let sup ← many (← nm) pairs
-  let flo ← nm
-  let s1 := prod tNat tNats
-  let s2 := prod tNat s1
-  let s3 := prod tNat s2
-  let st ← many (← nm) (do
-    let e ← nm; let w ← nm; let z ← nats
-    return pair tNat s1 (nat e) (pair tNat tNats (nat w) z))
-  let wk ← many (← nm) (do
-    let e ← nm; let q ← nm; let w ← nm; let z ← nats
-    return pair tNat s2 (nat e) (pair tNat s1 (nat q) (pair tNat tNats (nat w) z)))
-  let pr ← pairs
-  let fs ← many (← nm) nats
-  return mkApp (mkConst ``Tree.leaf) (mkAppN (mkConst ``Leaf.mk) #[list tV R, list tV L,
-    list (tl t2) sup, nat flo, list s2 st, list s3 wk, pr, list tNats fs])
-
-def prot : P Expr := do
+/-- a vector as one number -/
+def packed (x y : Int) : Expr :=
+  let half : Nat := 2 ^ 128
+  let n := (-x).toNat + half * ((-x).toNat + (-y).toNat)
+  nat (x.toNat + half * (x.toNat + y.toNat) + n + half * half * n)
+def special : Array Expr := #[packed 0 (-1), packed 0 (-2), packed 0 1]
+def label (p : Path) : P Expr := do
+  let e ← ch
+  let i ← ch
+  return if e == 78 then special[i]! else p[e]!.lab[i]!
+def turn : P Turn := do
   let c ← num; let s ← num; let d ← num
-  return mkApp2 (mkConst ``Rot.mk) (vec c s) (nat d.toNat)
+  let m := mkApp4 (mkConst ``V.mk) (nat c.toNat) (nat (-c).toNat) (nat s.toNat) (nat (-s).toNat)
+  return ⟨c, s, mkApp2 (mkConst ``Rot.mk) m (nat d.toNat)⟩
+def step (t : Turn) (k : Nat) : P Step := do
+  let vs := (← get).sets[k]!
+  return ⟨pair (mkConst ``Rot) tNat t.e (nat k),
+    vs.map fun (x, y) => packed (t.c * x - t.s * y) (t.s * x + t.c * y)⟩
 
-partial def tree (m : Nat) : P N := do
-  match (← next).toString with
-  | "R" => return .rot (← prot) (← many m (tree m)).toArray
-  | "C" => return .cmp (← pvec) (← pvec) (← tree m) (← tree m)
-  | "P" => return .part
-  | _ => return .leaf (← pleaf)
+def final (w : Substring.Raw) (p : Path) : P Expr := do
+  chars w
+  let r ← ch
+  let l ← ch
+  let R ← many r (label p)
+  let L ← many l (label p)
+  let sup ← many (← ch) (do
+    return mkApp3 cSup small[← ch]! small[← ch]! (nat (← nm)))
+  let flo ← nm
+  let row ← many (← ch) (do
+    return mkApp6 cRow small[← ch]! small[← ch]! (nat (← nm)) small[← ch]! small[← ch]! small[← ch]!)
+  let pr ← many (← ch) (do let a ← ch; let b ← ch; return nat (a + 64 * b + 4096 * (← ch)))
+  let mut ex := 0
+  for _ in [0:← ch] do
+    let c ← ch
+    let q ← many (← ch) ch
+    ex := ex + (q.size + 16 * q.foldr (fun d s => d + 16 * s) 0) <<< (32 * c)
+  return (mkAppN cLeaf #[lNat R.toList, lNat L.toList, lSup sup.toList, nat flo,
+    lRow row.toList, lNat pr.toList, nat ex])
 
-partial def N.expr : N → Expr
-  | .leaf e => e
-  | .part => mkConst ``Tree.nil
-  | .cmp u v a b => mkApp4 (mkConst ``Tree.cmp) u v a.expr b.expr
-  | .rot r k => mkApp2 (mkConst ``Tree.rot) r
-      (k.foldr (fun x s => mkApp2 (mkConst ``Tree.cons) x.expr s) (mkConst ``Tree.nil))
+/-- A tree. -/
+inductive N where
+  | leaf (e : Expr)
+  | hole
+  | cmp (u v : Expr) (a b : N)
+  | rot (r : Expr) (kids : Array N)
+  deriving Inhabited
+
+partial def tree (p : Path) : P N := do
+  let w ← next
+  match w.front with
+  | 'R' =>
+    let t ← turn
+    let mut a := #[]
+    for k in [0:(← get).sets.size] do
+      a := a.push (← tree ((← step t k) :: p))
+    return .rot t.e a
+  | 'C' =>
+    chars w
+    let u ← label p
+    let v ← label p
+    return .cmp u v (← tree p) (← tree p)
+  | 'H' => return .hole
+  | _ => return .leaf (← final w p)
+
+/-- A piece of the case tree with the choices that lead to it, last one first. -/
+structure Piece where
+  p : Expr
+  pr : Expr
+  t : N
+  deriving Inhabited
+
+def piece : P Piece := do
+  let p := (← many (← num).toNat (do let t ← turn; step t (← num).toNat)).toList
+  chars (← next)
+  let n := ((← get).chr.size - 1) / 4
+  let pr ← many n (do return pair tNat tNat (← label p) (← label p))
+  return ⟨list tSel (p.map (·.sel)), list tNN pr.toList, ← tree p⟩
 
 def tokens (s : String) : Array Substring.Raw :=
   ((s.map fun c => if c == '\n' then ' ' else c).toRawSubstring.splitOn " ").toArray
 
-/-- The upper part of the tree. -/
-def parseTop (s : String) (m : Nat) : N :=
-  (do table; tree m : P N).run { tok := tokens s } |>.1
-
-/-- A file with the subtrees `a, a + 1, …`. -/
-def parsePart (s : String) (m : Nat) : Nat × List N :=
+/-- A file with the pieces `a, a + 1, …`. -/
+def parse (s : String) : Nat × Array Piece :=
   (do let a ← nm
       let k ← nm
-      table
-      return (a, ← many k (tree m)) : P (Nat × List N)).run { tok := tokens s } |>.1
+      let b ← many (← nm) (do many (← nm) (do return (← num, ← num)))
+      modify fun s => { s with sets := b }
+      return (a, ← many k piece) : P (Nat × Array Piece)).run { tok := tokens s } |>.1
 
-def tSel : Expr := prod (mkConst ``Rot) tNat
-def tPri : Expr := prod tV tV
-
-/-- A tree together with the choices that lead to it. -/
-structure Place where
-  t : N
-  p : List Expr := []
-  pr : List Expr := []
-  deriving Inhabited
-
-def Place.kids (x : Place) : Array Place :=
-  match x.t with
-  | .leaf _ => #[]
-  | .part => #[]
-  | .cmp u v a b => #[⟨a, x.p, pair tV tV u v :: x.pr⟩, ⟨b, x.p, pair tV tV v u :: x.pr⟩]
-  | .rot r k => k.mapIdx fun i y => ⟨y, pair (mkConst ``Rot) tNat r (nat i) :: x.p, x.pr⟩
-
-/-- The places of the subtrees in other files, from left to right. -/
-partial def Place.parts (x : Place) : Array Place :=
-  match x.t with
-  | .part => #[x]
-  | _ => x.kids.foldl (fun s y => s ++ y.parts) #[]
-
-/-- Names used for one polygon. `D`, `B` and `K` are constants, `hD` proves `0 < D`. -/
+/-- Names used for one polygon. `D`, `B` and `K` are constants, `hD` and `hB` are the facts that the
+proof needs. -/
 structure Ctx where
   base : Name
   D : Expr := mkConst (base ++ `D)
   B : Expr := mkConst (base ++ `B)
   K : Expr := mkConst (base ++ `K)
   hD : Expr := mkConst (base ++ `D_pos)
+  hB : Expr := mkConst (base ++ `B_small)
 
-def tW (c : Ctx) : Expr := mkApp (mkConst ``UpperBound.NormalizedWitness) c.K
-def noMode : Expr := mkApp (mkConst ``Option.none [Level.zero]) tSel
-def holds (c : Ctx) (W mode p pr : Expr) : Expr :=
-  mkAppN (mkConst ``Holds) #[c.K, W, c.D, c.B, mode, p, pr]
+def tNone : Expr := mkApp (mkConst ``Option.none [.zero]) tSel
+def tSome (r k : Expr) : Expr :=
+  mkApp2 (mkConst ``Option.some [.zero]) tSel (pair (mkConst ``Rot) tNat r k)
+def cons (t x l : Expr) : Expr := mkApp3 (mkConst ``List.cons [.zero]) t x l
+
+/-- `Holds` for the choices `p` and the comparisons `q`. -/
+def holds (c : Ctx) (W p q : Expr) : Expr := mkAppN (mkConst ``Holds) #[c.K, W, c.D, c.B, tNone, p, q]
+
+partial def N.expr : N → Expr
+  | .leaf e => mkApp cTree e
+  | .hole => mkConst ``Tree.hole
+  | .cmp u v a b => mkApp4 (mkConst ``Tree.cmp) u v a.expr b.expr
+  | .rot r k => mkApp2 (mkConst ``Tree.rot) r
+      (k.foldr (fun x s => mkApp2 (mkConst ``Tree.cons) x.expr s) (mkConst ``Tree.nil))
+
+/-- The choices that lead to the holes. -/
+partial def N.places (p q : Expr) : N → Array (Expr × Expr)
+  | .leaf _ => #[]
+  | .hole => #[(p, q)]
+  | .cmp u v a b => a.places p (cons tNN (pair tNat tNat u v) q) ++
+      b.places p (cons tNN (pair tNat tNat v u) q)
+  | .rot r k => Id.run do
+      let mut s := #[]
+      for x in k, i in [0:k.size] do
+        s := s ++ x.places (cons tSel (pair (mkConst ``Rot) tNat r (nat i)) p) q
+      return s
+
+/-- The tree, and the proof of `Tree.Holes`. The proofs of the holes are `h[i], h[i + 1], …`. -/
+partial def N.proof (c : Ctx) (W m p q : Expr) (h : Array Expr) (i : Nat) :
+    N → Expr × Expr × Nat
+  | .leaf e =>
+    (mkApp cTree e, mkAppN (mkConst ``Holes.leaf) #[c.K, W, c.D, c.B, m, p, q, e], i)
+  | .hole => (mkConst ``Tree.hole, mkAppN (mkConst ``Holes.hole) #[c.K, W, c.D, c.B, m, p, q, h[i]!], i + 1)
+  | .cmp u v a b =>
+    let (a, ha, i) := a.proof c W tNone p (cons tNN (pair tNat tNat u v) q) h i
+    let (b, hb, i) := b.proof c W tNone p (cons tNN (pair tNat tNat v u) q) h i
+    (mkApp4 (mkConst ``Tree.cmp) u v a b,
+      mkAppN (mkConst ``Holes.cmp) #[c.K, W, c.D, c.B, m, p, q, u, v, a, b, ha, hb], i)
+  | .rot r k => Id.run do
+    let mut i := i
+    let mut s := #[]
+    for x in k, j in [0:k.size] do
+      let (a, ha, i') := x.proof c W tNone (cons tSel (pair (mkConst ``Rot) tNat r (nat j)) p) q h i
+      s := s.push (a, ha)
+      i := i'
+    let mut t := mkConst ``Tree.nil
+    let mut ht := mkAppN (mkConst ``Holes.nil) #[c.K, W, c.D, c.B, tSome r (nat k.size), p, q]
+    for j' in [0:k.size] do
+      let j := k.size - 1 - j'
+      let (a, ha) := s[j]!
+      ht := mkAppN (mkConst ``Holes.cons) #[c.K, W, c.D, c.B, p, q, r, nat j, a, t, ha, ht]
+      t := mkApp2 (mkConst ``Tree.cons) a t
+    return (mkApp2 (mkConst ``Tree.rot) r t,
+      mkAppN (mkConst ``Holes.rot) #[c.K, W, c.D, c.B, m, p, q, r, t, ht], i)
 
 def addThm (n : Name) (type value : Expr) : CommandElabM Unit :=
   liftCoreM <| addDecl <| .thmDecl { name := n, levelParams := [], type, value }
 
-/-- Check part `i` with the kernel. -/
-def provePart (c : Ctx) (i : Nat) (x : Place) : CommandElabM Unit := do
+/-- Check piece `i` with the kernel. The theorem `case_i_holds` derives `Holds` for this piece from
+`Holds` for its holes. -/
+def provePiece (c : Ctx) (i : Nat) (x : Piece) : CommandElabM Unit := do
   let n := c.base ++ .mkSimple s!"case{i}"
-  let d : DefinitionVal := { name := n, levelParams := [], type := mkConst ``Tree, value := x.t.expr, hints := .abbrev, safety := .safe }
+  let holes := x.t.places x.p x.pr
+  let k := holes.size
+  let (t, ht, _) := x.t.proof c (.bvar k) tNone x.p x.pr ((Array.range k).map fun i => .bvar (k - 1 - i)) 0
+  let d : DefinitionVal := { name := n, levelParams := [], type := mkConst ``MoserWorm.Polygon.Tree, value := t, hints := .abbrev, safety := .safe }
   liftCoreM <| addDecl <| .defnDecl d
-  let p := list tSel x.p
-  let pr := list tPri x.pr
-  let chk := mkAppN (mkConst ``Tree.checkPart) #[c.D, c.B, mkConst n, p, pr]
-  let tru := mkConst ``Bool.true
   let bool := mkConst ``Bool
-  let okT := mkApp3 (mkConst ``Eq [.succ .zero]) bool chk tru
-  addThm (n.appendAfter "_ok") okT (mkApp2 (mkConst ``Eq.refl [.succ .zero]) bool tru)
-  addThm (n.appendAfter "_holds") (.forallE `W (tW c) (holds c (.bvar 0) noMode p pr) .default)
-    (.lam `W (tW c) (mkAppN (mkConst ``Holds.of_check)
-      #[c.K, .bvar 0, c.D, c.B, pr, p, c.hD, mkConst n, mkConst (n.appendAfter "_ok")])
-      .default)
+  let tru := mkConst ``Bool.true
+  let ok := n.appendAfter "_ok"
+  addThm ok (mkApp3 (mkConst ``Eq [.succ .zero]) bool
+      (mkAppN (mkConst ``Tree.checkPart) #[c.D, c.B, mkConst n, x.p, x.pr]) tru)
+    (mkApp2 (mkConst ``Eq.refl [.succ .zero]) bool tru)
+  let mut type := holds c (.bvar k) x.p x.pr
+  let mut value := mkAppN (mkConst ``Holds.of_check)
+    #[c.K, .bvar k, c.D, c.hD, c.B, c.hB, mkConst n, x.p, x.pr, mkConst ok, ht]
+  for j' in [0:k] do
+    let j := k - 1 - j'
+    let h := holds c (.bvar j) holes[j]!.1 holes[j]!.2
+    type := .forallE `h h type .default
+    value := .lam `h h value .default
+  let tW := mkApp (mkConst ``UpperBound.NormalizedWitness) c.K
+  addThm (n.appendAfter "_holds") (.forallE `W tW type .default) (.lam `W tW value .default)
 
-/-- Put the parts together. Returns the proof for this tree and the next part number. -/
-partial def assemble (c : Ctx) (x : Place) (i : Nat) (nm : Name) :
-    CommandElabM (Expr × Nat) := do
-  if let .part := x.t then return (mkConst (c.base ++ .mkSimple s!"case{i}_holds"), i + 1)
-  let p := list tSel x.p
-  let pr := list tPri x.pr
-  let W : Expr := .bvar 0
-  let mut proofs := #[]
-  let mut j := i
-  for y in x.kids, k in [0:1000] do
-    let (e, j') ← assemble c y j (nm.appendAfter s!"_{k}")
-    proofs := proofs.push (mkApp e W)
-    j := j'
-  let val ← match x.t with
-    | N.cmp u v _ _ => pure (mkAppN (mkConst ``Holds.cmp)
-        #[c.K, W, c.D, c.B, pr, p, u, v, proofs[0]!, proofs[1]!])
-    | N.rot r _ =>
-      let m := proofs.size
-      let tru := mkConst ``Bool.true
-      let refl := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkConst ``Bool) tru
-      let mut e := mkAppN (mkConst ``Holds.nil) #[c.K, W, c.D, c.B, pr, p, r, nat m, refl]
-      for k' in [0:m] do
-        let k := m - 1 - k'
-        e := mkAppN (mkConst ``Holds.cons) #[c.K, W, c.D, c.B, pr, p, r, nat k, proofs[k]!, e]
-      pure (mkAppN (mkConst ``Holds.rot) #[c.K, W, c.D, c.B, pr, p, r, refl, e])
-    | _ => throwError "leaf"
-  addThm nm (.forallE `W (tW c) (holds c W noMode p pr) .default) (.lam `W (tW c) val .default)
-  return (mkConst nm, j)
+/-- The proof for piece `i`, and the number of the next piece after it and its holes. -/
+partial def build (c : Ctx) (W : Expr) (i : Nat) : CommandElabM (Expr × Nat) := do
+  let n := c.base ++ .mkSimple s!"case{i}_holds"
+  let k := (← getConstInfo n).type.getForallBinderNames.length - 1
+  let mut e := mkApp (mkConst n) W
+  let mut i := i + 1
+  for _ in [0:k] do
+    let (h, i') ← build c W i
+    e := mkApp e h
+    i := i'
+  return (e, i)
 
-/-- `check_cases base "dir" m k` checks the subtrees in `dir/k.txt`. A rotation has `m` children. -/
-elab "check_cases " base:ident dir:str m:num k:num : command => do
-  let d := dir.getString
-  let ps := Place.parts { t := parseTop (← IO.FS.readFile s!"{d}/top.txt") m.getNat }
-  let (a, ts) := parsePart (← IO.FS.readFile s!"{d}/{k.getNat}.txt") m.getNat
+/-- `check_cases base "file"` checks the pieces in a file. -/
+elab "check_cases " base:ident file:str : command => do
+  let (a, ps) := parse (← IO.FS.readFile file.getString)
   let mut i := a
-  for t in ts do
-    provePart { base := `MoserWorm.Polygon ++ base.getId } i { ps[i]! with t }
+  for x in ps do
+    provePiece { base := `MoserWorm.Polygon ++ base.getId } i x
     i := i + 1
 
-/-- `assemble_cases base "dir" m` proves `base.holds` from the checked subtrees. -/
-elab "assemble_cases " base:ident dir:str m:num : command => do
-  let t := parseTop (← IO.FS.readFile s!"{dir.getString}/top.txt") m.getNat
-  let b := `MoserWorm.Polygon ++ base.getId
-  discard <| assemble { base := b } { t } 0 (b ++ `holds)
+/-- `assemble_cases base` proves `base.holds` from all pieces. -/
+elab "assemble_cases " base:ident : command => do
+  let c : Ctx := { base := `MoserWorm.Polygon ++ base.getId }
+  let (e, _) ← build c (.bvar 0) 0
+  let tW := mkApp (mkConst ``UpperBound.NormalizedWitness) c.K
+  addThm (c.base ++ `holds) (.forallE `W tW (holds c (.bvar 0) (list tSel []) (list tNN [])) .default)
+    (.lam `W tW e .default)
 
 end MoserWorm.Polygon.Load
 

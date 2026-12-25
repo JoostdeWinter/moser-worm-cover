@@ -6,7 +6,7 @@ import MoserPolygon.Load
 public section
 
 namespace MoserWorm.Polygon
-check_cases Octagon "data/octagon" 10 12
+check_cases Octagon "data/octagon/12.txt"
 end MoserWorm.Polygon
 
 end

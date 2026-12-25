@@ -314,7 +314,7 @@ def mul (k : ℕ) (u : V) : V := ⟨k * u.a, k * u.b, k * u.c, k * u.d⟩
 
 def br (t : Tri) : Br :=
   ⟨t.p * S.c t.i + t.q * S.c t.j + t.r * S.c t.l,
-    [mul t.p (S.n t.i), mul t.q (S.n t.j), mul t.r (S.n t.l)]⟩
+    mul t.p (S.n t.i), mul t.q (S.n t.j), mul t.r (S.n t.l)⟩
 
 def B : List Br := S.T.map S.br
 
@@ -543,6 +543,7 @@ theorem escapes (hS : S.OK) : Escapes W S.D S.B := by
   obtain ⟨⟨hD, _, _⟩, _, _, _, _, _, hT, hH⟩ := hS
   have hDr : (0 : ℝ) < S.D := by exact_mod_cast hD
   simp only [Rot.ok, Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq, Nat.add_eq, Nat.mul_eq] at hR
+  replace hR := hR.1
   have hr : (0 : ℝ) < R.r := by exact_mod_cast hR.1
   have hcs : R.m.x * R.m.x + R.m.y * R.m.y = R.r * R.r := by
     rw [← dtP_sub, hR.2]; push_cast; ring
@@ -558,11 +559,11 @@ theorem escapes (hS : S.OK) : Escapes W S.D S.B := by
       hv_mul W a _ _ (by simp only [Rot.ap_x, mul_x, mul_y]; ring)
         (by simp only [Rot.ap_y, mul_x, mul_y]; ring)
     rw [hBk] at h1
-    simp only [br, sumH, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, hs] at h1
+    simp only [br, sumH, hs] at h1
     push_cast at h1
     have h2 : t.p * b t.i + t.q * b t.j + t.r * b t.l =
         (R.r * (t.p * S.c t.i + t.q * S.c t.j + t.r * S.c t.l) - S.D * (t.p * hv W (R.ap (S.n t.i)) +
-          (t.q * hv W (R.ap (S.n t.j)) + (t.r * hv W (R.ap (S.n t.l)) + 0)))) / (S.D * R.r) := by
+          t.q * hv W (R.ap (S.n t.j)) + t.r * hv W (R.ap (S.n t.l)))) / (S.D * R.r) := by
       simp only [b]; field_simp; ring
     rw [h2]
     exact div_nonneg (sub_nonneg.mpr h1) (by positivity)

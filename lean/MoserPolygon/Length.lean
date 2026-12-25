@@ -13,125 +13,79 @@ namespace MoserWorm.Polygon
 
 noncomputable section
 
-theorem take'_eq (l : List Pt) (i : ℕ) : take' l i = l.take i := by
-  induction l generalizing i with
-  | nil => simp [take']
-  | cons x xs ih => cases i with
-    | zero => rfl
-    | succ j => exact congrArg (x :: ·) (ih j)
+/-- A comparison in `pr` excludes the pair of sums `i < j`. -/
+def Excl (pr : List ℕ) (co : Bool) (i j : ℕ) : Prop :=
+  ∃ s ∈ pr, if co then (i ≤ s % 64 ∧ s % 64 < j) ∧ ¬(i ≤ s / 64 % 64 ∧ s / 64 % 64 < j)
+    else (i ≤ s / 64 % 64 ∧ s / 64 % 64 < j) ∧ ¬(i ≤ s % 64 ∧ s % 64 < j)
 
-theorem drop'_eq (l : List Pt) (i : ℕ) : drop' l i = l.drop i := by
-  induction l generalizing i with
-  | nil => simp [drop']
-  | cons x xs ih => cases i with
-    | zero => rfl
-    | succ j => exact ih j
+theorem rng_bit {i c a b k : ℕ} (h : (rng i c a b).testBit (256 * k + 255) = true) :
+    (i ≤ a ∧ a < i + 1 + k) ∧ ¬(i ≤ b ∧ b < i + 1 + k) := by
+  rw [rng] at h
+  cases h1 : Nat.ble i a with
+  | false => rw [h1] at h; exact absurd h (by simp)
+  | true =>
+    rw [h1] at h
+    have h2 := Nat.ble_eq.mp h1
+    cases h3 : Nat.blt b i with
+    | true =>
+      rw [h3] at h
+      have h4 := band_bit (p := c) (q := a - i) h
+      have h5 := Nat.blt_eq.mp h3
+      omega
+    | false =>
+      rw [h3] at h
+      have h4 := band_bit (p := b - i) (q := a - i) h
+      omega
 
-section Points
+theorem mark_bit {pr : List ℕ} {co : Bool} {i c q k : ℕ} (hi : 1 ≤ i)
+    (h : (mark co i c (nth pr 0 q)).testBit (256 * k + 255) = true) : Excl pr co i (i + 1 + k) := by
+  rcases nth_mem_or pr 0 q with hs | hs
+  · refine ⟨_, hs, ?_⟩
+    cases co with
+    | true => exact rng_bit (a := nth pr 0 q % 64) (b := nth pr 0 q / 64 % 64) h
+    | false => exact rng_bit (a := nth pr 0 q / 64 % 64) (b := nth pr 0 q % 64) h
+  · exfalso
+    rw [hs] at h
+    have : (rng i c 0 0).testBit (256 * k + 255) = true := by cases co <;> exact h
+    have := (rng_bit this).1
+    omega
 
-variable (f g : ℕ → ℕ)
-
-def nn (k : ℕ) : ℕ := f k * f k + g k * g k
-def pt (k : ℕ) : Pt := ⟨f k, g k, nn f g k⟩
-
-theorem points_eq (m s M : ℕ) (hm : m ≤ M) (hf : ∀ k, f k < fld) (hg : ∀ k, g k < fld) :
-    points m (pack (fun k => f (s + k)) M) (pack (fun k => g (s + k)) M) =
-      (List.range' s m).map (pt f g) := by
-  induction m generalizing s M with
-  | zero => rfl
-  | succ m ih =>
-    obtain ⟨M, rfl⟩ : ∃ N, M = N + 1 := ⟨M - 1, by omega⟩
-    have h1 : pack (fun k => f (s + k)) (M + 1) % fld = f s := pack_mod (f := fun k => f (s + k)) (hf _)
-    have h2 : pack (fun k => g (s + k)) (M + 1) % fld = g s := pack_mod (f := fun k => g (s + k)) (hg _)
-    have h3 : pack (fun k => f (s + k)) (M + 1) >>> 256 = pack (fun k => f (s + 1 + k)) M := by
-      rw [pack_shift (f := fun k => f (s + k)) (hf _)]
-      exact pack_congr fun k _ => by rw [show s + (k + 1) = s + 1 + k by ring]
-    have h4 : pack (fun k => g (s + k)) (M + 1) >>> 256 = pack (fun k => g (s + 1 + k)) M := by
-      rw [pack_shift (f := fun k => g (s + k)) (hg _)]
-      exact pack_congr fun k _ => by rw [show s + (k + 1) = s + 1 + k by ring]
-    rw [List.range'_succ, List.map_cons, ← ih (s + 1) M (by omega), ← h3, ← h4]
-    change _ :: _ = _ :: _
-    congr 1
-    simp only [Nat.add_eq, Nat.mul_eq]
-    change Pt.mk (_ % fld) (_ % fld) ((_ % fld) * (_ % fld) + (_ % fld) * (_ % fld)) = _
-    rw [h1, h2]; rfl
-
-theorem norms_eq (m s : ℕ) :
-    norms ((List.range' s m).map (pt f g)) = pack (fun k => nn f g (s + k)) m := by
-  induction m generalizing s with
-  | zero => rfl
-  | succ m ih =>
-    rw [List.range'_succ, List.map_cons, pack_succ']
-    change nn f g s + (norms _) <<< 256 = _
-    rw [ih, Nat.shiftLeft_eq, ← fld_eq, mul_comm]
-    congr 1
-    congr 1
-    exact pack_congr fun k _ => by rw [show s + 1 + k = s + (k + 1) by ring]
-
-end Points
-
-/-! ## Marks and tests -/
-
-theorem shift_top_bit {j k : ℕ} (h : (top <<< (256 * j)).testBit (256 * k + 255) = true) : k = j := by
-  rw [Nat.testBit_shiftLeft, top_eq, Nat.testBit_two_pow] at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  omega
-
-theorem marks_spec {pr : List (ℕ × ℕ)} {co : Bool} {i : ℕ} (l : List ℕ) {F : ℕ} {f : ℕ → Bool}
-    (h : marks pr co i l F f = true) : ∃ F', f F' = true ∧
-      ∀ k, F'.testBit (256 * k + 255) = true → F.testBit (256 * k + 255) = true ∨
-        k ≤ i ∨ excl pr co i k = true := by
-  induction l generalizing F with
-  | nil => exact ⟨F, h, fun k hk => Or.inl hk⟩
-  | cons j l ih =>
-    have h' : ((Nat.ble j i || excl pr co i j) && marks pr co i l (F ||| top <<< (256 * j)) f) = true := by
-      rw [← both_eq]; exact h
-    simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at h'
-    obtain ⟨F', h1, h2⟩ := ih h'.2
-    refine ⟨F', h1, fun k hk => ?_⟩
-    rcases h2 k hk with h3 | h3
-    · rw [Nat.testBit_or, Bool.or_eq_true] at h3
-      rcases h3 with h3 | h3
-      · exact Or.inl h3
-      · obtain rfl := shift_top_bit h3
-        exact Or.inr h'.1
-    · exact Or.inr h3
-
-section Tests
-
-variable {pr : List (ℕ × ℕ)} {co : Bool} {E X Y m : ℕ} (f g : ℕ → ℕ)
-
-theorem tests_spec (N i : ℕ) (fs : List (List ℕ)) {k : List (List ℕ) → Bool}
-    (h : tests pr co E X Y m ((List.range' i N).map (pt f g)) i fs k = true) :
-    (∃ fs', k fs' = true) ∧ ∀ a, i ≤ a → a < i + N → ∃ F', F' &&& m = m ∧
-      ∀ b, F'.testBit (256 * b + 255) = true →
-        (E + 2 * (f a * X + g a * Y) - nn f g a * ones).testBit (256 * b + 255) = true ∨
-          b ≤ a ∨ excl pr co a b = true := by
-  induction N generalizing i fs with
-  | zero => exact ⟨⟨fs, h⟩, fun a h1 h2 => by omega⟩
-  | succ N ih => cases fs with
-    | nil => exact absurd h (by simp [tests, List.range'_succ])
-    | cons l fs =>
-      rw [List.range'_succ, List.map_cons] at h
-      have h' : marks pr co i l (E + 2 * (f i * X + g i * Y) - nn f g i * ones)
-        (fun F => (Bool.rec (motive := fun _ => Bool) false
-          (tests pr co E X Y m ((List.range' (i + 1) N).map (pt f g)) (i + 1) fs k)
-          (Nat.beq (F &&& m) m))) = true := h
-      obtain ⟨F', h1, h2⟩ := marks_spec l h'
-      rw [both_eq, Bool.and_eq_true, Nat.beq_eq] at h1
-      obtain ⟨h3, h4⟩ := ih (i + 1) fs h1.2
-      refine ⟨h3, fun a ha hb => ?_⟩
-      rcases eq_or_lt_of_le ha with rfl | ha
-      · exact ⟨F', h1.1, h2⟩
-      · exact h4 a ha (by omega)
-
-end Tests
+theorem marks_bit {pr : List ℕ} {co : Bool} {i c F k : ℕ} (hi : 1 ≤ i) (x : ℕ)
+    (h : (marks pr co i c x F).testBit (256 * k + 255) = true) :
+    F.testBit (256 * k + 255) = true ∨ Excl pr co i (i + 1 + k) := by
+  have key (m : ℕ) : ∀ x, (Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => F)
+      (fun _ ih x => Nat.lor (mark co i c (nth pr 0 (Nat.mod x 16))) (ih (Nat.div x 16))) m x : ℕ).testBit
+        (256 * k + 255) = true → F.testBit (256 * k + 255) = true ∨ Excl pr co i (i + 1 + k) := by
+    induction m with
+    | zero => exact fun _ h => Or.inl h
+    | succ m ih =>
+      intro x h
+      have h' : ((mark co i c (nth pr 0 (x % 16))) ||| (Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => F)
+        (fun _ ih x => Nat.lor (mark co i c (nth pr 0 (Nat.mod x 16))) (ih (Nat.div x 16))) m
+          (x / 16) : ℕ)).testBit (256 * k + 255) = true := h
+      rw [Nat.testBit_or, Bool.or_eq_true] at h'
+      rcases h' with h' | h'
+      · exact Or.inr (mark_bit hi h')
+      · exact ih _ h'
+  exact key _ _ h
 
 /-! ## Distances of partial sums -/
 
 section Distances
 
-variable {f g : ℕ → ℕ} (hf : ∀ k, f k < 2 ^ 113) (hg : ∀ k, g k < 2 ^ 113)
+variable (f g : ℕ → ℕ)
+
+/-- the squared norm of a sum -/
+def nn (k : ℕ) : ℕ := f k * f k + g k * g k
+
+/-- The last `c` of the sums `0, …, n`. -/
+def tail (h : ℕ → ℕ) (n c : ℕ) : ℕ := pack (fun k => h (n + 1 - c + k)) c
+
+/-- The two sums are near or excluded. -/
+def Near (pr : List ℕ) (co : Bool) (M i j : ℕ) : Prop :=
+  ((f j : ℝ) - f i) ^ 2 + ((g j : ℝ) - g i) ^ 2 ≤ M ∨ Excl pr co i j
+
+variable {f g} (hf : ∀ k, f k < 2 ^ 113) (hg : ∀ k, g k < 2 ^ 113)
 include hf hg
 
 theorem nn_lt (k : ℕ) : nn f g k < 2 ^ 227 := by
@@ -150,122 +104,166 @@ theorem inner_lt (a k : ℕ) : f a * f k + g a * g k < 2 ^ 227 := by
     _ = 2 ^ 227 := by norm_num
 
 /-- The long number of one test. -/
-theorem test_number {n M : ℕ} (hn : n < 63) (hM : M < 2 ^ 254) (a : ℕ) :
-    ((top + M) * ones - pack (nn f g) (n + 1)) + 2 * (f a * pack f 64 + g a * pack g 64) -
-      nn f g a * ones = pack (fun k => top + M - (if k < n + 1 then nn f g k else 0) +
-        2 * (f a * f k + g a * g k) - nn f g a) 64 := by
+theorem test_number (M a s c : ℕ) :
+    ((top + M) * one c + 2 * (f a * pack (fun k => f (s + k)) c + g a * pack (fun k => g (s + k)) c)) -
+      (pack (fun k => nn f g (s + k)) c + nn f g a * one c) =
+    pack (fun k => top + M + 2 * (f a * f (s + k) + g a * g (s + k)) - (nn f g (s + k) + nn f g a)) c := by
   have hb := nn_lt hf hg
   have ht : 2 ^ 228 ≤ top := by rw [top_eq]; norm_num
-  have h1 : pack (nn f g) (n + 1) = pack (fun k => if k < n + 1 then nn f g k else 0) 64 := by
-    rw [pack, pack, ← sum_subset (range_mono (show n + 1 ≤ 64 by omega))]
-    · exact sum_congr rfl fun k hk => by rw [ite_eq_left (Finset.mem_range.mp hk)]
-    · intro k _ hk
-      rw [ite_eq_right (fun h => hk (Finset.mem_range.mpr h)), zero_mul]
-  have h2 : (top + M) * ones - pack (nn f g) (n + 1) =
-      pack (fun k => top + M - (if k < n + 1 then nn f g k else 0)) 64 := by
-    refine Nat.sub_eq_of_eq_add ?_
-    rw [h1, ← pack_add, ← pack_const]
-    exact pack_congr fun k _ => by
-      have := hb k
-      split_ifs <;> omega
-  rw [h2]
   refine Nat.sub_eq_of_eq_add ?_
-  rw [← pack_const, ← pack_add, ← pack_mul, ← pack_mul, ← pack_add, ← pack_mul, ← pack_add]
+  rw [← pack_const, ← pack_const, ← pack_mul, ← pack_mul, ← pack_add, ← pack_mul, ← pack_add,
+    ← pack_add, ← pack_add]
   exact pack_congr fun k _ => by
-    have := hb k
+    have := hb (s + k)
     have := hb a
-    split_ifs <;> omega
-
-theorem near_of_bit {n M : ℕ} (hn : n < 63) (hM : M < 2 ^ 254) {a k : ℕ} (hk : k ≤ n)
-    (h : (((top + M) * ones - pack (nn f g) (n + 1)) + 2 * (f a * pack f 64 + g a * pack g 64) -
-      nn f g a * ones).testBit (256 * k + 255) = true) :
-    ((f k : ℝ) - f a) ^ 2 + ((g k : ℝ) - g a) ^ 2 ≤ M := by
-  have hb := nn_lt hf hg
-  have hi := inner_lt hf hg a
-  rw [test_number hf hg hn hM, pack_testBit (fun j _ => ?_) (by omega) (by norm_num)] at h
-  · have h1 := top_le_of_bit h
-    rw [ite_eq_left (by omega : k < n + 1)] at h1
-    have ht : 2 ^ 227 ≤ top := by rw [top_eq]; norm_num
-    have h2 : nn f g k + nn f g a ≤ M + 2 * (f a * f k + g a * g k) := by
-      have := hb k
-      have := hb a
-      omega
-    have h3 : (nn f g k : ℝ) + nn f g a ≤ M + 2 * (f a * f k + g a * g k) := by exact_mod_cast h2
-    simp only [nn] at h3
-    push_cast at h3
-    nlinarith
-  · have h1 := hi j
-    have h2 : top + 2 ^ 254 + 2 ^ 228 ≤ fld := by rw [top_eq, fld_eq]; norm_num
-    have h3 : 2 * (f a * f j + g a * g j) < 2 ^ 228 := by
-      calc _ < 2 * 2 ^ 227 := by omega
-        _ = _ := by norm_num
     omega
 
-theorem lengthOK_spec {r n M : ℕ} {fs : List (List ℕ)} {pr : List (ℕ × ℕ)} (hr : r + 3 ≤ n)
-    (hn : n < 63) (hM : M < 2 ^ 254)
-    (h : lengthOK pr r n M (pack f 64) (pack g 64) fs
-      (points (n + 1) (pack f 64) (pack g 64)) = true) :
-    (∀ lo hi, lo < hi → 1 ≤ lo → (hi ≤ r + 2 ∨ lo = 1 ∧ hi ≤ n) →
-      ((f hi : ℝ) - f lo) ^ 2 + ((g hi : ℝ) - g lo) ^ 2 ≤ M ∨ excl pr true lo hi = true) ∧
-    (∀ lo hi, lo < hi → r + 3 ≤ lo → hi ≤ n →
-      ((f hi : ℝ) - f lo) ^ 2 + ((g hi : ℝ) - g lo) ^ 2 ≤ M ∨ excl pr false lo hi = true) := by
+theorem near_spec {pr : List ℕ} {co : Bool} {n M c m ex : ℕ} (hM : M < 2 ^ 254) (hc : c < n)
+    (hm : m ≤ c) (h : near pr co n (top + M) c m ex (f (n - c)) (g (n - c)) (nn f g (n - c))
+      (tail f n c) (tail g n c) (tail (nn f g) n c) = true) :
+    ∀ b < m, Near f g pr co M (n - c) (n - c + 1 + b) := by
+  intro b hb
+  have h1 := has_bit h hb
+  rcases marks_bit (i := n - c) (by omega) ex h1 with h2 | h2
+  swap
+  · exact Or.inr h2
+  refine Or.inl ?_
+  have e : n + 1 - c = n - c + 1 := by omega
+  have h3 : (((top + M) * one c + 2 * (f (n - c) * pack (fun k => f (n - c + 1 + k)) c +
+      g (n - c) * pack (fun k => g (n - c + 1 + k)) c)) -
+      (pack (fun k => nn f g (n - c + 1 + k)) c + nn f g (n - c) * one c)).testBit (256 * b + 255) = true := by
+    rw [← e]; exact h2
+  have hn := nn_lt hf hg
+  have hi := inner_lt hf hg (n - c)
+  have ht : top + 2 ^ 254 + 2 ^ 228 ≤ fld := by rw [top_eq, fld_eq]; norm_num
+  have ht' : 2 ^ 228 ≤ top := by rw [top_eq]; norm_num
+  rw [test_number hf hg, pack_testBit (fun j _ => ?_) (by omega) (by norm_num)] at h3
+  · have h4 := top_le_of_bit h3
+    set a := n - c
+    set j := a + 1 + b
+    have h5 : nn f g j + nn f g a ≤ M + 2 * (f a * f j + g a * g j) := by
+      have := hn j
+      have := hn a
+      omega
+    have h6 : (nn f g j : ℝ) + nn f g a ≤ M + 2 * (f a * f j + g a * g j) := by exact_mod_cast h5
+    simp only [nn] at h6
+    push_cast at h6
+    nlinarith
+  · have h5 := hi (n - c + 1 + j)
+    omega
+
+/-- A test of the last `c` sums that gives `Φ` and passes on their norms. -/
+def Tests (n : ℕ) (G : ℕ → ℕ → (ℕ → Bool) → Bool) (c : ℕ) (Φ : Prop) : Prop :=
+  ∀ F, G (tail f n c) (tail g n c) F = true → Φ ∧ F (tail (nn f g) n c) = true
+
+omit hf hg in
+theorem tail_cons (h : ℕ → ℕ) {n c : ℕ} (hc : c ≤ n) :
+    tail h n (c + 1) = h (n - c) + fld * tail h n c := by
+  rw [tail, pack_succ', add_zero, tail]
+  have e1 : n + 1 - (c + 1) = n - c := by omega
+  rw [e1]
+  congr 2
+  exact pack_congr fun k _ => by congr 1; omega
+
+omit hf hg in
+theorem tail_mod {h : ℕ → ℕ} (hh : ∀ k, h k < fld) {n c : ℕ} (hc : c ≤ n) :
+    tail h n (c + 1) % fld = h (n - c) := by
+  rw [tail_cons h hc, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hh _)]
+omit hf hg in
+theorem tail_shift {h : ℕ → ℕ} (hh : ∀ k, h k < fld) {n c : ℕ} (hc : c ≤ n) :
+    tail h n (c + 1) >>> 256 = tail h n c := by
+  rw [Nat.shiftRight_eq_div_pow, ← fld_eq, tail_cons h hc, Nat.add_mul_div_left _ _ fld_pos,
+    Nat.div_eq_of_lt (hh _), zero_add]
+
+theorem rowT_spec {pr : List ℕ} {co : Bool} {n M ex c m : ℕ} {ih : ℕ → ℕ → (ℕ → Bool) → Bool}
+    {Φ : Prop} (hM : M < 2 ^ 254) (hc : c < n) (hm : m ≤ c) (hi : Tests (f := f) (g := g) n ih c Φ)
+    {F : ℕ → Bool} (h : rowT pr co n (top + M) ex c m ih (f (n - c)) (g (n - c)) F
+      (tail f n c) (tail g n c) = true) :
+    (Φ ∧ ∀ b < m, Near f g pr co M (n - c) (n - c + 1 + b)) ∧ F (tail (nn f g) n (c + 1)) = true := by
+  obtain ⟨h1, h2⟩ := hi _ h
+  have h3 : (near pr co n (top + M) c m (ex >>> (32 * c) % 2 ^ 32) (f (n - c)) (g (n - c))
+      (nn f g (n - c)) (tail f n c) (tail g n c) (tail (nn f g) n c) &&
+      F (nn f g (n - c) + (tail (nn f g) n c) <<< 256)) = true := by rw [← and_eq]; exact h2
+  rw [Bool.and_eq_true] at h3
+  refine ⟨⟨h1, near_spec hf hg hM hc hm h3.1⟩, ?_⟩
+  rw [tail_cons _ hc.le, mul_comm, fld_eq, ← Nat.shiftLeft_eq]
+  exact h3.2
+
+theorem rows_spec {pr : List ℕ} {co : Bool} {n M ex d : ℕ} {G : ℕ → ℕ → (ℕ → Bool) → Bool}
+    {Φ : Prop} (hM : M < 2 ^ 254) (hG : Tests (f := f) (g := g) n G d Φ) (k : ℕ) (hk : k + d ≤ n) :
+    Tests (f := f) (g := g) n (rows pr co n (top + M) ex d G k) (k + d)
+      (Φ ∧ ∀ j < k, ∀ b < j, Near f g pr co M (n - (j + d)) (n - (j + d) + 1 + b)) := by
   have hfl : 2 ^ 113 ≤ fld := by rw [fld_eq]; norm_num
-  have hp : points (n + 1) (pack f 64) (pack g 64) = (List.range' 0 (n + 1)).map (pt f g) := by
-    have := points_eq f g (n + 1) 0 64 (by omega) (fun k => (hf k).trans_le hfl)
-      (fun k => (hg k).trans_le hfl)
-    simpa only [zero_add] using this
-  have hN : norms ((List.range' 0 (n + 1)).map (pt f g)) = pack (nn f g) (n + 1) := by
-    rw [norms_eq]; simp only [zero_add]
-  have sub (s k : ℕ) : drop' ((List.range' 0 (n + 1)).map (pt f g)) s =
-      (List.range' s (n + 1 - s)).map (pt f g) := by
-    rw [drop'_eq, ← List.map_drop, List.drop_range']; simp
-  have tk (s c N : ℕ) (hc : c ≤ N) : take' ((List.range' s N).map (pt f g)) c =
-      (List.range' s c).map (pt f g) := by
-    rw [take'_eq, ← List.map_take, List.take_range'_of_length_ge hc]
-  rw [hp, lengthOK, now_eq] at h
-  simp only [Nat.add_eq, Nat.mul_eq, Nat.sub_eq] at h
-  rw [hN, sub 1 0, sub 2 0, sub (r + 3) 0, tk 1 1 _ (by omega), tk 2 (r + 1) _ (by omega)] at h
-  obtain ⟨⟨fs1, h⟩, t1⟩ := tests_spec f g _ _ _ h
-  obtain ⟨⟨fs2, h⟩, t2⟩ := tests_spec f g _ _ _ h
-  obtain ⟨-, t3⟩ := tests_spec f g _ _ _ h
-  have key {co : Bool} {a hi i j : ℕ} (hij : i ≤ j) (hj : j ≤ 64) (h1 : i ≤ hi) (h2 : hi < j)
-      (hah : a < hi) (hh : hi ≤ n)
-      (ht : ∃ F', F' &&& mask i j = mask i j ∧ ∀ b, F'.testBit (256 * b + 255) = true →
-        (((top + M) * ones - pack (nn f g) (n + 1)) + 2 * (f a * pack f 64 + g a * pack g 64) -
-          nn f g a * ones).testBit (256 * b + 255) = true ∨ b ≤ a ∨ excl pr co a b = true) :
-      ((f hi : ℝ) - f a) ^ 2 + ((g hi : ℝ) - g a) ^ 2 ≤ M ∨ excl pr co a hi = true := by
-    obtain ⟨F', e1, e2⟩ := ht
-    have hbit : F'.testBit (256 * hi + 255) = true := by
-      have := mask_bit hij hj h1 h2
-      rw [← e1, Nat.testBit_and, Bool.and_eq_true] at this
-      exact this.1
-    rcases e2 hi hbit with h3 | h3 | h3
-    · exact Or.inl (near_of_bit hf hg hn hM hh h3)
-    · omega
-    · exact Or.inr h3
-  refine ⟨fun lo hi hlt hlo hc => ?_, fun lo hi hlt hlo hh => ?_⟩
-  · by_cases h1 : lo = 1
-    · subst h1
-      have hh : hi ≤ n := by rcases hc with h | h <;> omega
-      exact key (by omega) (by omega) (by omega : 1 ≤ hi) (by omega : hi < n + 1) hlt hh
-        (t1 1 le_rfl (by omega))
-    · have hh : hi ≤ r + 2 := by rcases hc with h | h <;> omega
-      exact key (by omega) (by omega) (by omega : 2 ≤ hi) (by omega : hi < r + 3) hlt (by omega)
-        (t2 lo (by omega) (by omega))
-  · exact key (by omega) (by omega) (by omega : r + 3 ≤ hi) (by omega : hi < n + 1) hlt hh
-      (t3 lo hlo (by omega))
+  have ff (k : ℕ) : f k < fld := (hf k).trans_le hfl
+  have gg (k : ℕ) : g k < fld := (hg k).trans_le hfl
+  induction k with
+  | zero =>
+    rw [zero_add]
+    exact fun F h => ⟨⟨(hG F h).1, by simp⟩, (hG F h).2⟩
+  | succ k ih =>
+    intro F h
+    have e : k + 1 + d = (k + d) + 1 := by omega
+    rw [e] at h ⊢
+    have h' : now ((tail f n (k + d + 1)) >>> 256) (fun X' => now ((tail g n (k + d + 1)) >>> 256) fun Y' =>
+      rowT pr co n (top + M) ex (k + d) k (rows pr co n (top + M) ex d G k)
+        ((tail f n (k + d + 1)) % fld) ((tail g n (k + d + 1)) % fld) F X' Y') = true := h
+    have hkd : k + d ≤ n := by omega
+    rw [now_eq, now_eq, tail_shift ff hkd, tail_shift gg hkd, tail_mod ff hkd, tail_mod gg hkd] at h'
+    obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := rowT_spec hf hg hM (by omega) (by omega) (ih hkd) h'
+    refine ⟨⟨h1, fun j hj b hb => ?_⟩, h4⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+    · exact h2 j hj b hb
+    · exact h3 b hb
+
+theorem lengthOK_spec {r l n ex M : ℕ} {pr : List ℕ} (hn : n = r + l + 3) (hM : M < 2 ^ 254)
+    (h : lengthOK pr (top + M) r l n ex (tail f n n) (tail g n n) = true) :
+    (∀ i j, i < j → 1 ≤ i → (j ≤ r + 2 ∨ i = 1 ∧ j ≤ n) → Near f g pr true M i j) ∧
+    (∀ i j, i < j → r + 3 ≤ i → j ≤ n → Near f g pr false M i j) := by
+  have hfl : 2 ^ 113 ≤ fld := by rw [fld_eq]; norm_num
+  have ff (k : ℕ) : f k < fld := (hf k).trans_le hfl
+  have gg (k : ℕ) : g k < fld := (hg k).trans_le hfl
+  have t0 : Tests (f := f) (g := g) n (fun _ _ F => F 0) 0 True := fun F h => ⟨trivial, by
+    have : tail (nn f g) n 0 = 0 := by simp [tail, pack]
+    rw [this]; exact h⟩
+  have t1 := rows_spec (pr := pr) (co := false) (ex := ex) hf hg hM t0 (l + 1) (by omega)
+  have t2 := rows_spec (pr := pr) (co := true) (ex := ex) hf hg hM t1 (r + 1) (by omega)
+  have e1 : n = (n - 1) + 1 := by omega
+  have e2 : r + 1 + (l + 1 + 0) = n - 1 := by omega
+  rw [e2] at t2
+  have h' : now ((tail f n n) >>> 256) (fun X' => now ((tail g n n) >>> 256) fun Y' =>
+    rowT pr true n (top + M) ex (n - 1) (n - 1)
+      (rows pr true n (top + M) ex (l + 1) (rows pr false n (top + M) ex 0 (fun _ _ F => F 0) (l + 1)) (r + 1))
+      ((tail f n n) % fld) ((tail g n n) % fld) (fun _ => true) X' Y') = true := h
+  have s1 : tail f n n >>> 256 = tail f n (n - 1) := by
+    conv_lhs => rw [show tail f n n = tail f n (n - 1 + 1) by rw [← e1]]
+    exact tail_shift ff (by omega)
+  have s2 : tail g n n >>> 256 = tail g n (n - 1) := by
+    conv_lhs => rw [show tail g n n = tail g n (n - 1 + 1) by rw [← e1]]
+    exact tail_shift gg (by omega)
+  have s3 : tail f n n % fld = f (n - (n - 1)) := by
+    conv_lhs => rw [show tail f n n = tail f n (n - 1 + 1) by rw [← e1]]
+    exact tail_mod ff (by omega)
+  have s4 : tail g n n % fld = g (n - (n - 1)) := by
+    conv_lhs => rw [show tail g n n = tail g n (n - 1 + 1) by rw [← e1]]
+    exact tail_mod gg (by omega)
+  rw [now_eq, now_eq, s1, s2, s3, s4] at h'
+  obtain ⟨⟨⟨⟨-, h3⟩, h2⟩, h1⟩, -⟩ := rowT_spec hf hg hM (by omega) le_rfl t2 h'
+  refine ⟨fun i j hij hi hc => ?_, fun i j hij hi hj => ?_⟩
+  · by_cases hi1 : i = 1
+    · have := h1 (j - 2) (by omega)
+      have e3 : n - (n - 1) = i := by omega
+      have e4 : n - (n - 1) + 1 + (j - 2) = j := by omega
+      rwa [e4, e3] at this
+    · have := h2 (r + 2 - i) (by omega) (j - i - 1) (by omega)
+      have e3 : n - (r + 2 - i + (l + 1)) = i := by omega
+      have e4 : i + 1 + (j - i - 1) = j := by omega
+      rwa [e3, e4] at this
+  · have := h3 (n - i) (by omega) (j - i - 1) (by omega)
+    have e3 : n - (n - i + 0) = i := by omega
+    have e4 : i + 1 + (j - i - 1) = j := by omega
+    rwa [e3, e4] at this
 
 end Distances
-
-theorem excl_spec {pr : List (ℕ × ℕ)} {co : Bool} {i j : ℕ} (h : excl pr co i j = true) :
-    ∃ x ∈ pr, if co then (i ≤ x.1 ∧ x.1 < j) ∧ ¬(i ≤ x.2 ∧ x.2 < j)
-      else (i ≤ x.2 ∧ x.2 < j) ∧ ¬(i ≤ x.1 ∧ x.1 < j) := by
-  obtain ⟨x, hx, h⟩ := (any_iff _ _).mp h
-  refine ⟨x, hx, ?_⟩
-  have e (y : ℕ) : (Nat.ble i y && Nat.blt y j) = decide (i ≤ y ∧ y < j) := by
-    rw [Bool.eq_iff_iff]; simp [Nat.ble_eq, Nat.blt_eq]
-  simp only [e] at h
-  cases co <;> simp at h ⊢ <;> omega
 
 end
 
