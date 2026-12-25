@@ -1,0 +1,311 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[top=24mm,bottom=24mm,left=24mm,right=24mm,headheight=16pt,headsep=13pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,mathpazo,microtype,booktabs,xcolor,tikz,hyperref,fancyhdr}
+\renewcommand{\rmdefault}{lmr}
+\definecolor{dark}{HTML}{123E46}
+\definecolor{wash}{HTML}{E8F4F1}
+\definecolor{verm}{HTML}{BE481E}
+\definecolor{soft}{HTML}{496368}
+\hypersetup{colorlinks=true,urlcolor=dark,linkcolor=dark,pdftitle={A pentagonal cover for Moser's worm problem},pdfauthor={OpenAI ChatGPT, working draft}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{dark}\textbf{DISCRETE GEOMETRY}\quad / \quad MOSER'S WORM PROBLEM}
+\fancyhead[R]{\sffamily\footnotesize\color{soft}20 DECEMBER 2026}
+\fancyfoot[L]{\sffamily\footnotesize\color{soft}Computer-assisted proof \quad / \quad Working draft for independent review}
+\fancyfoot[R]{\sffamily\footnotesize\color{dark}\thepage\quad / \quad 8}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\baselinestretch}{1.05}
+\newcommand{\head}[1]{\par\vspace{5pt}{\sffamily\bfseries\color{dark}\large #1}\par\nopagebreak}
+\newcommand{\titleline}[1]{{\color{dark}\fontsize{21}{25}\selectfont\bfseries #1\par}\vspace{4pt}}
+\newcommand{\step}[1]{\textbf{\color{dark}#1}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\area}{\operatorname{area}}
+\newcommand{\st}{\top}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\tr}{\tau}
+\newcommand{\refn}[2]{\href{#1}{\textbf{#2}}}
+\raggedbottom
+\begin{document}
+{\color{dark}\fontsize{25}{29}\selectfont\bfseries A pentagonal cover for\\Moser's worm problem\par}
+\vspace{4pt}
+A \emph{universal cover} contains a translated and rotated copy of every planar curve of length one. Reflections are excluded. Write $C_{13a}$ for the infimum of areas of convex universal covers [1] and $C_{\rm kite}$ for the infimum over universal convex kites.
+
+\vspace{3pt}
+\begingroup\setlength{\fboxsep}{10pt}\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+\step{Theorem.} The symmetric pentagon $P$ below covers every unit curve, and
+\[
+  C_{13a}\le \area(P)=\frac{166545946981}{663650000000}=0.25095448953665335\ldots
+  <0.25503818<C_{\rm kite}.
+\]
+Consequently no convex kite minimizes area among all convex universal covers.}}\endgroup
+
+\head{Cutting off one corner}
+Start with the kite $a|y|\le x\le c-b|y|$ and cut it along $x=d$. Use the exact values
+\[
+ \begin{aligned}
+ P&=\{(x,y):a|y|\le x\le \min(c-b|y|,d)\},\\
+ a&=0.761,\qquad b=0.26,\qquad c=0.51739,\qquad d=0.46335.
+ \end{aligned}
+\]
+Put $Y=c/(a+b)$ and $Z=(c-d)/b$. Since $0<Z<Y$, the vertices are $(0,0)$, $(aY,\pm Y)$ and $(d,\pm Z)$. The segment joining $(aY,\pm Y)$ has length $2Y=1.013496\ldots>1$. The cut removes a triangle of base $2Z$ and height $c-d$, so
+\[
+ \area(P)=\frac{c^2}{a+b}-\frac{(c-d)^2}{b}=0.25095448953665335\ldots.
+\]
+\vspace{2pt}
+\input{pentfig.tex}
+\par\vspace{3pt}
+{\small\color{soft}\textbf{Figure 1.} Three unit curves from page 6 inside $P$, to scale. The symmetry axis is shown vertically. Dashes mark the removed corner.\par}
+
+\head{What the comparison means}
+Tanaka [5] used a symmetric kite for this problem. A cut risks losing curves that needed the old corner. We change the slopes as well and verify the resulting pentagon from scratch. Pages 2 and 3 explain why a finite certificate handles every possible curve.
+
+As of 20 December 2026 the smallest applicable upper bound listed in [1] is $0.2567004687858465\ldots$ by Blanco G\'omez [4]. The pentagon uses $2.2384\%$ less area.
+
+Pages 4--6 show that just 23 curves force every universal convex kite to have area above $0.25503818$. The pentagon saves more than $1.601\%$ even against this lower bound. The lower bound applies only to kites. Optimality of the pentagon remains open.
+\newpage
+
+
+\titleline{From an uncovered curve to a finite test}
+We use Keller's finite obstruction argument [2, Section 4] and the path reversal of Gu [3] and Blanco G\'omez [4]. 
+
+\head{1. A polygon and a shortest visiting path}
+Suppose an arc of length one cannot be placed in $P$. Some finite subset cannot be placed either. Otherwise take nested finite samples with dense union, all containing a fixed point. In placements of the samples, the rotations lie in a compact set and the image of the fixed point bounds the translations. A converging subsequence places the full arc by closedness and continuity.
+
+Let $Q$ be the convex hull of an uncovered sample. If the sample were collinear, it would fit on the segment of length $2Y$ since its diameter is at most one. Choose a shortest open path visiting all vertices of $Q$ once. Its length $\ell$ is at most one, since one can visit these vertices in their order along the original arc and join them by chords.
+
+\step{Every visited prefix is a boundary interval.} The shortest path cannot cross itself, since uncrossing two edges would shorten it strictly. The first edge of any suffix must join neighbors on the hull of the remaining vertices. A diagonal would leave vertices on both sides, forcing a subsequent crossing. After the first deletion, the current vertex is an endpoint of the remaining boundary list. Each new deletion removes an endpoint. This proves the interval property.
+
+\head{2. Fixing the orientation}
+Number the vertices by visit rank $\tr$. Follow the supporting faces for two opposite unit normals as they rotate through a half-turn. Start with unique contacts. The two contacts exchange places after the half-turn, so the sign of the difference of their ranks changes at some exceptional angle. There are finitely many such angles, given by normals to edges.
+
+At a sign change each face contains the limiting contacts from both sides. The closed intervals spanned by the two pairs of limiting ranks therefore overlap. Opposite faces are disjoint, so their endpoint ranks cannot coincide. An edge on one face must have two ranks strictly bracketing the rank of a vertex on the other.
+
+Place that edge horizontally below the polygon by a rotation and translation. Call its left and right endpoints $P_-$ and $P_+$, and the opposite contact $P_0$. Reverse the visiting path if necessary. The ranks now satisfy $\tr(P_-)<\tr(P_0)<\tr(P_+)$. Reversal keeps the polygon fixed.
+
+\head{3. Eliminating translations}
+Write $s(v)=\max_{x\in Q} v\cdot x$. In $n_i\cdot x\le h_i$, use the outward normals and offsets
+\[
+ n=\big((-1,a),(-1,-a),(1,-b),(1,b),(1,0)\big),\qquad h=(0,0,c,c,d).
+\]
+For $j=2,3,4$ put $A_j=(a-n_{j,y})/(2a)$ and $B_j=1-A_j$. Both are positive and $A_j n_0+B_j n_1+n_j=0$. Given a rotation $M$, translate $M^\st Q$ by the unique $z$ with $n_i\cdot z=-s(Mn_i)$ for $i=0,1$. The remaining three sides require
+\[
+ E_j=A_j s(Mn_0)+B_j s(Mn_1)+s(Mn_j)\le h_j.
+\]
+An uncovered polygon must fail at every tested $M$. The three branches cover all failures.
+\[
+ E_2>c,\qquad E_3>c,\qquad (E_4>d,\ E_2\le c,\ E_3\le c).
+\]
+In the third case let $T$ maximize $Mn_4$ on $Q$. For $j=2,3$ we also have
+$G_j=A_j s(Mn_0)+B_j s(Mn_1)+(Mn_j)\cdot T\le E_j\le c$.
+\newpage
+
+
+\titleline{Using the order of the contacts}
+For each direction used anywhere in the certificate choose one maximizing vertex of $Q$, consistently for positive multiples and ties. Use the specified $P_0$ for the upward normal and $P_+$ for the downward normal. Retain $P_-$ as a second downward label. Several labels may share one vertex and then enter a visited prefix together.
+
+\head{4. Which contacts can have been visited?}
+As a direction turns, contacts follow the polygon boundary. List right-facing normals in order from down to up, then left-facing normals from up to down. The weak cyclic order is
+\[
+ P_-,\ P_+,\ R_1,\ldots,R_r,\ P_0,\ L_1,\ldots,L_s.
+\]
+A right contact cannot precede $P_0$. If it did, stop at the later visit to that contact or $P_-$. The prefix contains both but excludes $P_+$ and $P_0$, one on each boundary route between them. This contradicts the interval property. At the visit to $P_0$ the prefix contains $P_-$ and excludes $P_+$. Its only possible route from $P_-$ to $P_0$ contains the entire left list.
+
+The following sets therefore suffice. A block is a consecutive, non-wrapping part of one list. A prefix with no contacts or all contacts has coefficient sum zero.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Cut in the visiting path} & \textbf{Prefix or complement tested}\\
+\midrule
+Before $P_-$ & A block of the left list\\
+From $P_-$ until $P_0$ & $P_-$ and a suffix of the left list\\
+From $P_0$ until $P_+$ & Complement given by $P_+$ and a prefix of the right list\\
+After $P_+$ & Complement given by a block of the right list\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\step{Order split.} At a comparison node for contacts $A,B$, take the branches $\tr(A)\le\tr(B)$ and $\tr(B)\le\tr(A)$. In the first branch a completed prefix containing $B$ must contain $A$. For a complement the implication reverses. Equality satisfies both branches. Each branch may use different weights.
+
+\head{5. The length contradiction}
+Index the contacts by $i$ with normals $u_i$. Combine with nonnegative weights the chosen strict inequalities $E_j>h_j$, the available weak inequalities $-G_j\ge-c$, the support inequalities $u_i\cdot(P_i-P_j)\ge0$ and $x(P_+)-x(P_-)\ge0$. Use $U,V,W$ for the total weights on $E_2,E_3$ together, on $E_4$ and on the negated $G_j$, respectively. This gives
+\[
+ \sum_i f_i\cdot P_i>B=c(U-W)+dV,\qquad \sum_i f_i=0.
+\]
+Here $f_i$ is the coefficient vector at $P_i$. The checker requires $B>0$, so a strict term occurs. For path vertices $v_1,\ldots,v_m$ let $F_k=\sum_{\tr(P_i)\le k} f_i$. Each $F_k$ has norm below $B$ by the finite tests on page 7. We can check a complement in place of a prefix since its sum is $-F_k$. Telescoping gives
+\[
+  \sum_i f_i\cdot P_i=\sum_{k=1}^{m-1} F_k\cdot(v_k-v_{k+1})
+   \le B\sum_{k=1}^{m-1}\norm{v_{k+1}-v_k}=B\ell\le B.
+\]
+This contradicts the strict inequality, ruling out every obstruction.
+
+
+
+\newpage
+\titleline{A lower bound for all convex kites}
+The lower bound uses one two-link curve and 22 three-link curves. Every universal cover must fit them one at a time. We show that their requirements exclude \emph{all} convex kites of area at most $L=0.25503818$.
+
+\head{1. Two parameters suffice}
+For any nondegenerate convex kite, put the two vertices on its symmetry axis at $(0,0)$ and $(c,0)$. Write the other two vertices as $(aY,\pm Y)$, with $Y>0$. Put $b=c/Y-a$ and choose the end of the symmetry axis so that $a\ge b$. Convexity gives $b\ge0$. This includes rhombi, and allowing $b=0$ also includes a limiting triangle. Thus
+\[
+ K(a,b,c)=\{(x,y):a|y|\le x\le c-b|y|\},\qquad
+ Y=\frac{c}{a+b},\qquad \area(K)=\frac{c^2}{a+b}.
+\]
+\begin{center}
+\begin{tikzpicture}[x=3.1cm,y=3.1cm,font=\small,line cap=round,line join=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0,0) -- (.92,.55) -- (1.42,0) -- (.92,-.55) -- cycle;
+\draw[soft,dashed] (0,0) -- (1.42,0) (.92,-.55) -- (.92,.55);
+\node[left] at (0,0) {$(0,0)$};
+\node[right] at (1.42,0) {$(c,0)$};
+\node[above] at (.92,.55) {$(aY,Y)$};
+\node[below] at (.92,-.55) {$(aY,-Y)$};
+\node[above] at (.47,0) {$aY$};
+\node[above] at (1.18,0) {$bY$};
+\end{tikzpicture}
+\end{center}
+{\small\color{soft}\textbf{Figure 2.} A general kite. The axis is split into lengths $aY$ and $bY$. The parameters $a$ and $b$ determine its shape.\par}
+
+\head{2. The first test restricts the range}
+Trace two sides of an equilateral triangle of side $1/2$ as a unit arc. By convexity the entire triangle must fit. Its minimum width is its altitude $\sqrt{3}/4$. Indeed, a minimum width of a polygon occurs perpendicular to an edge, since between changes of support vertices the width is a positive multiple of a cosine on an interval where it is strictly concave.
+
+Both $c$ and $2Y$ must be at least $\sqrt{3}/4$. If the area is at most $L$, writing $s=a+b$ gives
+\[
+ 0.72<\frac{3}{16L}\le s\le\frac{64L}{3}<5.5.
+\]
+It suffices to search $[0,8)^2$ in the $(a,b)$ plane with $a\ge b$.
+
+\head{3. One larger kite tests an entire square}
+Subdivide the parameter square into four equal squares at each split. In a square $[p,p+d)\times[q,q+d)$ every candidate of area at most $L$ satisfies
+\[
+ K(a,b,c)\subseteq K(p,q,C),\qquad C=\sqrt{L(p+q+2d)}.
+\]
+Indeed $p\le a$, $q\le b$ and $c^2\le L(a+b)<C^2$. If even one test arc fails to fit the larger kite, the entire parameter square is excluded.
+\newpage
+\titleline{Ruling out every rotation}
+Fix one of the larger kites on page 4 and an arc with vertices $x_0,\dots,x_3$. The sides of the kite have outward normals
+\[
+ n_0=(-1,-p),\quad n_1=(-1,p),\quad m_{\sigma}=(1,\sigma q),\quad \sigma=\pm1 .
+\]
+The first two offsets are zero and the cap offsets are $C$.
+
+\head{4. A necessary inequality for each choice of vertices}
+Write $z=(\cos\theta,\sin\theta)$ and $D(n,x)=(n\cdot x,\det(x,n))$, so that
+$n\cdot R_\theta x=D(n,x)\cdot z$. Define
+\[
+ \alpha=\frac{p+\sigma q}{2p},\qquad \beta=\frac{p-\sigma q}{2p}.
+\]
+The verifier checks $p\ge q\ge0$ and $p>0$. Both weights are nonnegative and
+$\alpha n_0+\beta n_1+m_\sigma=0$. For a placement, multiply the side inequalities at vertices $i,j,k$ by $\alpha,\beta,1$ and add them. The translation cancels, leaving
+\[
+ v\cdot z\le C,\qquad
+ v=\alpha D(n_0,x_i)+\beta D(n_1,x_j)+D(m_\sigma,x_k).
+\]
+There are $2\cdot4^3=128$ possible rows. Each test uses only a short cyclic list of them.
+
+\head{5. A finite list that covers the circle}
+For every consecutive pair $v,w$, including the last and first, the verifier checks two strict inequalities in exact arithmetic.
+\[
+ \det(v,w)>0,\qquad
+ \det(v,w)^2>L(p+q+2d)\,\norm{v-w}^{\,2}.
+\]
+The first check says that the directions turn counterclockwise by an angle strictly between $0$ and $\pi$. The turns add to a positive multiple of $2\pi$. Thus for every unit vector $z$, some segment $[v,w]$ meets its positive ray at a point $\lambda z$.
+
+The second check says the distance from the origin to the line through $v,w$ is greater than $C$. Hence $\lambda>C$. But if the arc could be placed at that rotation then $v\cdot z$ and $w\cdot z$ would both be at most $C$. Their convex combination $(\lambda z)\cdot z=\lambda$ would be at most $C$ as well, a contradiction.
+
+\head{6. Exhaustion and strictness}
+The subdivision contains 23,402 splits. The width and ordering tests discard 27 squares. The remaining 70,180 terminal squares pass 1,029,950 consecutive-pair tests. Each split covers its parent, so no parameter pair remains. The inequalities involving $L$ are strict and finite in number. They persist for a sufficiently small increase in $L$, including the outside bounds on page 4. This proves $C_{\rm kite}>0.25503818$.
+
+\head{Why the finite test is enough}
+A universal cover must accept each of the 23 curves separately. The curve used to exclude a square may vary from square to square. The calculation never requires a common rotation for two curves or simultaneous placement of the curves.
+\newpage
+\titleline{The 22 three-link tests}
+For each row, start at the origin and add the three vectors
+\[
+ \ell\,u(t),\qquad (1-2\ell,0),\qquad \ell\,u(\epsilon t),
+ \qquad u(t)=\left(\frac{1-t^2}{1+t^2},\frac{2t}{1+t^2}\right).
+\]
+All entries are exact. Since $0<\ell<1/2$ and $\norm{u(t)}=1$, the length is one. When $\epsilon=+1$ the outside links have the same direction. When $\epsilon=-1$ they have opposite vertical components. The arc numbers follow their order in the verification file.
+\begin{center}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular}{@{}r@{\qquad}r@{\qquad}r@{\qquad}r@{}}
+\toprule
+\textbf{Arc} & $\ell$ & $t$ & $\epsilon$\\
+\midrule
+1 & .4658 & .58889 & $-1$ \\
+2 & .424 & .552 & $-1$ \\
+3 & .35994 & .81121 & $-1$ \\
+4 & .3775 & .75 & $-1$ \\
+5 & .139739225 & .755381477 & $+1$ \\
+6 & .34456 & .87622 & $-1$ \\
+7 & .346132993 & .867382111 & $-1$ \\
+8 & .337216736 & .902722917 & $-1$ \\
+9 & .335919 & .908 & $-1$ \\
+10 & .338037244 & .898995850 & $-1$ \\
+11 & .156137152 & .772624101 & $+1$ \\
+12 & .338751228 & .895920878 & $-1$ \\
+13 & .182743281 & .804067109 & $+1$ \\
+14 & .334940825 & .91146078 & $-1$ \\
+15 & .27624351 & .335456005 & $+1$ \\
+16 & .33519205611 & .91053244706 & $-1$ \\
+17 & .33495327888 & .91141005949 & $-1$ \\
+18 & .335134833 & .910673600 & $-1$ \\
+19 & .33494158390 & .91145769217 & $-1$ \\
+20 & .335186218 & .910422199 & $-1$ \\
+21 & .333333325 & .170624004 & $+1$ \\
+22 & .33326 & .49346 & $-1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\head{How to read a certificate entry}
+A row code is $64e+16i+4j+k$, where $e=0$ gives $\sigma=+1$, $e=1$ gives $\sigma=-1$, and $i,j,k$ are vertex indices from zero to three. A cyclic list specifies which rows to test in order. The certificate reuses 66 such lists across the parameter squares.
+
+The complete tree is stored in \texttt{kites.json.gz}. All squares have binary rational coordinates. The two checkers use integer arithmetic after clearing denominators, and both test the square of $C$ directly. No angles or square roots need to be approximated.
+
+\newpage
+\titleline{Checking both bounds}
+\head{The pentagon certificate}
+Start with the orientation on page 2. A rotation node uses the proper rotation $M$ taking $(1,0)$ to the rational unit vector $u(t)$ on page 6, and checks all three branches on page 2. An order node tests both weak comparisons of two visit ranks. Any obstruction would follow at least one route to a terminal case.
+
+Each terminal case selects inequalities from its own path. Its local labels comprise the selected support directions, the contacts in inherited comparisons and $P_-,P_+,P_0$. For a selected third branch the two $G_j$ use the same maximizing vertex $T$ as $E_4$. Dropping unused labels preserves the interval property. The verifier collects the vectors $f_i$ and checks $\norm{F_k}^2<B^2$ for every allowed prefix.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}l r@{\qquad}l r@{}}
+\toprule
+\textbf{Certificate item} & \textbf{Count} & \textbf{Certificate item} & \textbf{Count}\\
+\midrule
+Terminal cases & 2,532 & Rotation nodes & 1,214\\
+Order comparisons & 103 & Positive weights & 27,816\\
+Maximum depth & 25 & Intervals in second replay & 230,038\\
+\bottomrule
+\end{tabular}
+\end{center}
+\head{Offline replay}
+Extract the archive. Run \texttt{python3 check.py --full} with Python 3.9 or later. No third-party packages are needed for verification.
+
+\step{\texttt{verify.py}} checks the four families on page 3 and the area by the shoelace formula. \step{\texttt{audit.py}} enumerates all cyclic intervals consistent with the predecessor rules and computes the area from the side lines. Both must return the fraction on page 1.
+
+\step{\texttt{kite.py}} and \step{\texttt{kite\_audit.py}} check the lower bound. The first uses integer coefficients for each row and the second reconstructs the original side inequalities on a common grid. \step{\texttt{controls.py}} rejects eight deliberate errors in the upper certificate and four in the lower one.
+
+\head{Finding the shape}
+We varied the two slopes and the depth of the cut, testing zigzags and U-shaped arcs. Linear programs produced weights and candidate obstructions. Their support functions suggested new rotations. For the kite bound, we added test arcs where the current ones left parameter squares open. Only the exact checks enter the proof.
+
+\head{Sources and status}
+{\small
+{[1]} Davis, Ivanisvili, Tao and contributors. \refn{https://teorth.github.io/optimizationproblems/constants/13a.html}{Optimization Constants in Mathematics, 13a}.\\
+{[2]} E. Keller. \refn{https://arxiv.org/abs/2609.21968v1}{Improved bounds for universal convex covers of unit arcs}, Section 4, 2026.\\
+{[3]} A. Gu. \refn{https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover}{Rotation-only certificate}, 14 Dec 2026. D. Wright, \refn{https://github.com/teorth/optimizationproblems/pull/1083}{offset refinement}, 17 Dec.\\
+{[4]} R. Blanco G\'omez. \refn{https://doi.org/10.5281/zenodo.25428536}{Quadrilateral and certificate, version 3}, 18--19 Dec 2026. \refn{https://github.com/RobertoBlanco-lab/optimizationproblems/tree/a587a01da4b795bad3d968e0ffa306b29d75d9bb/lean_rigido/certificates/upper_rigido}{Input data}.\\
+{[5]} T. Tanaka. \refn{https://github.com/truth-mines/moser-worm-direct-cover/tree/8c9f6fe9a80e06eeeb2981d685cf5ade3fc1513c}{Mirror-symmetric kite and chirality obstruction}, 10 Dec 2026.\par}
+{\footnotesize\color{soft}OpenAI ChatGPT prepared this working draft and ran all checkers in one investigation. Independent mathematical review and formal verification of the new bounds remain open.\par}
+\newpage
+\titleline{How the test curves fit the pentagon}
+The first drawing shows a straight unit segment. The remaining 23 drawings show every curve used to exclude kites on pages 4--6. Each orange path has length one. The pentagon is fixed, and each curve is placed separately by rotation and translation.
+
+\vspace{6pt}
+\input{allfig.tex}
+\par\vspace{7pt}
+\head{Checking the drawings}
+In the coordinates on page 1, the two-link arc has endpoints $(0.44,\pm1/4)$ and apex $(0.44-\sqrt{3}/4,0)$. For the three-link arcs, \texttt{examples.py} supplies rational rotations and computes translations by making the first two sides tight, then shifting halfway through the remaining horizontal clearance. It checks every vertex exactly. Convexity puts the entire path inside the pentagon.
+
+These placements illustrate how the pentagon meets the finite tests. The proof for all unit curves uses the full case tree on pages 2, 3 and 7.
+\end{document}

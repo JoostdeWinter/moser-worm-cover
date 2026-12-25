@@ -1,0 +1,123 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,microtype,booktabs,xcolor,tikz,hyperref}
+\definecolor{dark}{HTML}{123E46}\definecolor{wash}{HTML}{E8F4F1}\definecolor{verm}{HTML}{BE481E}
+\hypersetup{colorlinks=true,urlcolor=dark,linkcolor=dark,citecolor=dark,pdftitle={A smaller convex cover for Moser's worm problem},pdfauthor={Joost de Winter}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\st}{\top}\newcommand{\tr}{\tau}\newcommand{\norm}[1]{\lVert#1\rVert}
+\newtheorem{theorem}{Theorem}
+\title{A smaller convex cover for Moser's worm problem}
+\author{Joost de Winter}
+\date{25 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Moser asked in 1966 for the smallest shape that can cover every plane curve of length one. We give a convex polygon with eight sides and area 0.248597 that covers every such curve using rotations and translations only. The proof is computer assisted. It is checked by two separately written programs, one in exact arithmetic and one in integer arithmetic with proven rounding margins.
+\end{abstract}
+
+\section{Result}
+Write $C_{13a}$ for the smallest area of a convex set that contains a translated and rotated copy of every plane curve of length one. Reflections are excluded. This is the convention of entry 13a in \cite{table}.
+
+\begin{theorem}
+Let $K=\{x\in\mathbb R^2: n_i\cdot x\le h_i,\ i=0,\dots,7\}$ with the values in Table~\ref{sides}. Then $K$ contains a translated and rotated copy of every plane curve of length one, and
+\[ C_{13a}\le\operatorname{area}(K)=0.248596759304\ldots<0.24859676. \]
+\end{theorem}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}rrrr@{}}\toprule
+side $i$ & \multicolumn{2}{c}{normal $n_i$} & $h_i$\\\midrule
+0 & $1$ & $0.3041$ & $0.34293$\\
+1 & $1$ & $0.5651$ & $0.283032$\\
+2 & $1$ & $0.9093$ & $0.2774$\\
+3 & $0.8623$ & $1$ & $0.309225$\\
+4 & $0.7572$ & $1$ & $0.324016$\\
+5 & $-1$ & $-0.0425$ & $0.205428$\\
+6 & $-0.4614$ & $-1$ & $0.226032$\\
+7 & $-0.1377$ & $-1$ & $0.210321$\\
+\bottomrule\end{tabular}
+\caption{The sides of $K$ in counterclockwise order. All values are exact.}\label{sides}
+\end{table}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[x=6.6cm,y=6.6cm,line join=round,line cap=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0.42467,-0.26880) -- (0.41272,-0.22949) -- (0.29228,-0.01636) -- (-0.01750,0.32431) -- (-0.14073,0.43058) -- (-0.22649,0.49551) -- (-0.19974,-0.13387) -- (-0.04854,-0.20364) -- cycle;
+\draw[line width=1.5pt,draw=verm] (-0.19962,-0.13379) -- (-0.17668,-0.07236) -- (-0.15312,-0.00914) -- (-0.13987,0.02648) -- (-0.12592,0.06390) -- (-0.11076,0.10477) -- (-0.09164,0.14567) -- (-0.05949,0.19064) -- (-0.02906,0.23317) -- (0.01178,0.20705) -- (0.05608,0.17874) -- (0.08153,0.16250) -- (0.11146,0.14337) -- (0.14831,0.11992) -- (0.18320,0.09764) -- (0.19576,0.08960) -- (0.19774,0.04167) -- (0.19590,-0.01370) -- (0.19425,-0.06310) -- (0.19225,-0.12388) -- (0.19036,-0.18170) -- (0.18865,-0.23617);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=6.6cm,y=6.6cm,line join=round,line cap=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0.42467,-0.26880) -- (0.41272,-0.22949) -- (0.29228,-0.01636) -- (-0.01750,0.32431) -- (-0.14073,0.43058) -- (-0.22649,0.49551) -- (-0.19974,-0.13387) -- (-0.04854,-0.20364) -- cycle;
+\draw[line width=1.5pt,draw=verm] (0.42434,-0.26857) -- (0.38142,-0.24267) -- (0.34331,-0.21959) -- (0.31211,-0.20078) -- (0.24410,-0.15959) -- (0.20042,-0.13312) -- (0.15446,-0.10530) -- (0.12261,-0.04128) -- (0.10576,-0.00743) -- (0.08720,0.02983) -- (0.07040,0.06364) -- (0.05306,0.09861) -- (0.03574,0.13334) -- (0.01845,0.16796) -- (0.00180,0.20162) -- (-0.01673,0.23905) -- (-0.03327,0.27247) -- (-0.04912,0.30435) -- (-0.06949,0.34569) -- (-0.08963,0.38628) -- (-0.14439,0.40454) -- (-0.22222,0.39926);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=6.6cm,y=6.6cm,line join=round,line cap=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0.42467,-0.26880) -- (0.41272,-0.22949) -- (0.29228,-0.01636) -- (-0.01750,0.32431) -- (-0.14073,0.43058) -- (-0.22649,0.49551) -- (-0.19974,-0.13387) -- (-0.04854,-0.20364) -- cycle;
+\draw[line width=1.5pt,draw=verm] (0.40285,-0.21255) -- (0.32976,-0.22896) -- (0.25653,-0.24540) -- (0.25451,-0.24162) -- (0.25212,-0.23726) -- (0.23305,-0.20172) -- (0.21189,-0.16190) -- (0.19214,-0.12483) -- (0.17080,-0.08494) -- (0.15084,-0.04726) -- (0.13002,-0.00834) -- (0.11045,0.02845) -- (0.08923,0.06824) -- (0.04982,0.14205) -- (0.03063,0.17815) -- (0.00918,0.21812) -- (-0.03132,0.29393) -- (-0.05177,0.33207) -- (-0.07317,0.37201) -- (-0.14215,0.35635) -- (-0.19857,0.34363) -- (-0.21959,0.33895);
+\end{tikzpicture}
+\caption{Three curves of length one inside $K$, to scale. They are among the curves that leave the least room.}
+\end{figure}
+
+On 25 December 2026 the smallest upper bound listed in \cite{table} was $0.2560904278$ \cite{blanco3}, marked there as unverified. The smallest one with a verified proof was $0.2564005641$ \cite{du}. The present area is $2.93\%$ below the first of these. The best possible area remains unknown.
+
+\section{Proof}
+The proof uses Keller's finite obstruction argument \cite[Section 4]{keller} and the path reversal of Gu \cite{gu}. It extends the certificate format of Blanco G\'omez \cite{blanco} to any convex polygon.
+
+\subsection{A polygon and a shortest visiting path}
+Suppose a curve of length one cannot be placed in $K$. Then some finite set of its points cannot be placed. Otherwise take nested finite sets with dense union that all contain one fixed point. Their placements lie in a compact set, and a converging subsequence places the whole curve.
+
+Let $Q$ be the convex hull of such a finite set. If the points were collinear they would fit, since $K$ contains a segment longer than one. Choose a shortest open path that visits every vertex of $Q$ once. Its length $\ell$ is at most one, since the original curve visits these vertices in some order.
+
+\emph{Every set of vertices visited up to some moment is an interval of the boundary order.} A shortest path does not cross itself. The first edge of any remaining part of the path must join neighbours on the hull of the remaining vertices, since a diagonal would leave vertices on both sides and force a crossing. After the first step the current vertex is an endpoint of the remaining boundary list, and each further step removes an endpoint.
+
+\subsection{Fixing the orientation}
+Let $\tr(P)$ be the position of vertex $P$ in the visiting path. Follow the supporting vertices of $Q$ for two opposite directions through a half-turn. The two vertices swap roles, so the sign of the difference of their positions changes at some direction. There the closed intervals of positions of the two opposite faces overlap, while the faces have no vertex in common. So an edge of one face has endpoints whose positions strictly enclose the position of a vertex of the other face.
+
+Rotate $Q$ so that this edge is horizontal and lies below. Call its left and right endpoints $P_-$ and $P_+$, and the opposite vertex $P_0$. After reversing the path if necessary, $\tr(P_-)<\tr(P_0)<\tr(P_+)$.
+
+\subsection{Eliminating translations}
+Call a set $T$ of sides \emph{balanced} if there are weights $w_i>0$ with $\sum_{i\in T}w_in_i=0$, and no smaller subset has this property. A balanced set has two or three sides, and its weights are unique up to a common factor. Here $K$ has 10 balanced sets. Write $s(v)=\max_{x\in Q}v\cdot x$. For a rotation $M$ the polygon $M^\st Q$ can be translated into $K$ exactly when
+\[ E_T:=\sum_{i\in T}w_i\,s(Mn_i)\ \le\ H_T:=\sum_{i\in T}w_ih_i\qquad\text{for every balanced set }T. \]
+This is Farkas' lemma for the two unknown coordinates of the translation, combined with Carath\'eodory's theorem.
+
+Number the balanced sets $T_1,\dots,T_N$. An uncovered $Q$ fails for every $M$, so for each tested $M$ it lies in one of $N$ branches. In branch $k$ we have $E_{T_k}>H_{T_k}$ and $E_{T_q}\le H_{T_q}$ for all $q<k$. Let $G_q$ be $E_{T_q}$ with each $s(Mn_i)$ replaced by $(Mn_i)\cdot P$, where $P$ is one of the vertices that attain a maximum in $E_{T_k}$. The certificate states which one. The replacement cannot increase the value, so $G_q\le H_{T_q}$ in branch $k$.
+
+\subsection{Which vertices have been visited?}
+For each direction used in the certificate choose one vertex of $Q$ that is extreme in that direction. Use $P_0$ for up and $P_+$ for down, and keep $P_-$ as a second vertex for down. Several labels may share a vertex. The labels follow the boundary in the order
+\[ P_-,\ P_+,\ R_1,\dots,R_r,\ P_0,\ L_1,\dots,L_s, \]
+with right-facing directions $R$ and left-facing directions $L$. A right contact cannot be visited before $P_0$. Otherwise the visited set would contain it and $P_-$ while missing $P_0$ and $P_+$, one on each boundary route between them. When $P_0$ is visited, $P_-$ has been visited and $P_+$ has not, so all left contacts have been visited. This leaves four kinds of visited sets.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+moment & visited set, or its complement\\\midrule
+before $P_-$ & a block of the left list\\
+from $P_-$ until $P_0$ & $P_-$ and a final part of the left list\\
+from $P_0$ until $P_+$ & complement: $P_+$ and a first part of the right list\\
+after $P_+$ & complement: a block of the right list\\\bottomrule
+\end{tabular}\end{center}
+The case tree may also compare two contacts $A,B$. One branch assumes $\tr(A)\le\tr(B)$ and the other $\tr(B)\le\tr(A)$. In the first branch a visited set that contains $B$ also contains $A$.
+
+\subsection{The length contradiction}
+In a final case, combine with nonnegative weights some of the strict inequalities $E_{T_k}>H_{T_k}$, the weak inequalities $-G_q\ge-H_{T_q}$, the support inequalities $u_i\cdot(P_i-P_j)\ge0$, where $P_i$ is extreme in direction $u_i$, and $x(P_+)-x(P_-)\ge0$. This gives
+\[ \sum_i f_i\cdot P_i>B,\qquad \sum_i f_i=0, \]
+where $f_i$ is the total coefficient at $P_i$ and $B$ the total right-hand side. The programs check $B>0$, which forces a strict inequality to occur. Let $v_1,\dots,v_m$ be the visiting path and $F_k$ the sum of the $f_i$ over all labels visited by step $k$. The programs check $\norm{F_k}<B$ for every set in the table above that agrees with the comparisons made. A set and its complement have opposite sums. Therefore
+\[ \sum_i f_i\cdot P_i=\sum_{k=1}^{m-1}F_k\cdot(v_k-v_{k+1})\le B\sum_{k=1}^{m-1}\norm{v_{k+1}-v_k}=B\ell\le B, \]
+a contradiction. Every route through the case tree ends in such a case, so no uncovered curve exists.\hfill$\square$
+
+\section{Certificate and checking}
+The file \texttt{cover.json.xz} holds the sides, the balanced sets and the case tree. It has 175,808 final cases, 19,100 rotations and 3,907 comparisons. The program \texttt{verify.py} tests the four families of visited sets. The program \texttt{audit.py} was written separately. It finds the balanced sets by another formula, computes the area by cutting a square, and tests all intervals of the boundary order that satisfy the visiting rules. It uses integers in fixed-point form with a proven margin for rounding. Both need only the Python standard library and stop with an error if any check fails. The two programs share the argument of Section 2.
+
+The case tree was found numerically with linear programs. If the current rotations leave a possible obstruction, its contacts suggest a new rotation or a comparison. The shape was found by minimizing the area against a growing set of curves that are hard to cover. The numerical search plays no part in the proof. In this search no curve needed more than 99.95\% of the size of $K$. This suggests that shapes of this kind cannot go much below area 0.2483.
+
+There is no Lean proof of this result yet, and no independent person has reviewed it.
+
+\section{Credits}
+The work started from the certificates of Blanco G\'omez \cite{blanco} and builds on Keller \cite{keller}, Tanaka \cite{tanaka}, Gu \cite{gu} and Wright \cite{wright}. GPT-6.3 Astra (OpenAI) made a first version on 20 December 2026, a symmetric pentagon of area $0.2509544896$ with the certificate format and the search method. Claude Opus 5.6 (Anthropic) extended the method to any convex polygon, found the present shape, and wrote the programs and this note.
+
+\begin{thebibliography}{9}\small
+\bibitem{table} D. Davis, P. Ivanisvili, T. Tao and contributors, \emph{Optimization constants in mathematics}, entry 13a. \url{https://teorth.github.io/optimizationproblems/constants/13a.html}
+\bibitem{keller} E. Keller, \emph{Improved bounds for universal convex covers of unit arcs}, 2026. \href{https://arxiv.org/abs/2609.21968}{arXiv:2609.21968}
+\bibitem{gu} A. Gu, \emph{Rotation-only certificate}, 14 December 2026. \href{https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover}{Files on GitHub}
+\bibitem{tanaka} T. Tanaka, \emph{Mirror-symmetric kite and chirality obstruction}, 10 December 2026. \href{https://github.com/truth-mines/moser-worm-direct-cover/tree/8c9f6fe9a80e06eeeb2981d685cf5ade3fc1513c}{Files on GitHub}
+\bibitem{wright} D. Wright, offset refinement, 17 December 2026. \href{https://github.com/teorth/optimizationproblems/pull/1083}{Pull request 1083}
+\bibitem{blanco} R. Blanco G\'omez, \emph{An upper bound $C_{13a}<0.2567005$ for Moser's worm problem under rotations and translations}, 18 December 2026. \href{https://doi.org/10.5281/zenodo.25428536}{doi:10.5281/zenodo.25428536}
+\bibitem{du} G. Du, \emph{Rigid-motion upper bound for Moser's convex worm cover constant}, 20 December 2026. \href{https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000156&version=1}{PALOMAR-2026-12-20-000156}
+\bibitem{blanco3} R. Blanco G\'omez, \emph{An upper bound $C_{13a}<0.2560905$ for Moser's worm problem under rotations and translations}, 22 December 2026. \href{https://doi.org/10.5281/zenodo.25520596}{doi:10.5281/zenodo.25520596}
+\end{thebibliography}
+\end{document}

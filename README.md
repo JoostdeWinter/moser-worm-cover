@@ -1,0 +1,43 @@
+# A smaller convex cover for Moser's worm problem
+
+Moser asked in 1966 for the smallest shape that can cover every curve of length 1. This repository gives a convex polygon with eight sides and area **0.2485967593...** that covers every such curve, using rotations and translations only. It includes the complete computer-checked proof.
+
+![The shape with three curves of length 1 inside it](paper/cover.png)
+
+- Exact area: 6904434120858907849280850330945750058482408537/27773628828406650464181228220407711814625000000
+- This is an upper bound for constant 13a on [Optimization Constants in Mathematics](https://teorth.github.io/optimizationproblems/constants/13a.html). Lower is better. On 25 December 2026 the smallest value listed there was 0.2560904278 (unverified) and the smallest verified value was 0.2564005641.
+- The written argument is in [paper/moser-cover.pdf](paper/moser-cover.pdf).
+
+## Check it yourself
+
+You need Python 3.9 or later and no other packages.
+
+```sh
+python3 verify.py   # about 20 seconds on two cores
+python3 audit.py    # about 40 seconds on two cores
+```
+
+`verify.py` uses exact fractions. `audit.py` uses integers with proven rounding margins. Each prints `PASS.` and the area, and stops with an error if any check fails. Both use all processor cores.
+
+| File | Content |
+| --- | --- |
+| `cover.json.xz` | the shape and the proof (6 MB): 175,808 final cases, 19,100 rotations, 3,907 comparisons |
+| `verify.py` | first checker |
+| `audit.py` | second checker, written separately |
+| `controls.py` | damages the proof in ten ways and tests that both checkers notice (several minutes) |
+| `FORMAT.md` | the format of the proof file |
+| `paper/` | the written argument |
+| `search/` | the programs that found the proof (not needed for checking) |
+| `earlier/` | the first version of 20 December 2026: a pentagon of area 0.2509544896, and a proof that no kite can do better than 0.25503818 |
+
+## Status
+
+The result has not been reviewed independently, and there is no Lean proof yet. The two checkers share the written argument in Section 2 of the paper.
+
+## Credits
+
+The method builds on work by [Ethan Keller](https://arxiv.org/abs/2609.21968), [Toru Tanaka](https://github.com/truth-mines/moser-worm-direct-cover/tree/8c9f6fe9a80e06eeeb2981d685cf5ade3fc1513c), [Alex Gu](https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover), [Devin Wright](https://github.com/teorth/optimizationproblems/pull/1083) and [Roberto Blanco Gómez](https://doi.org/10.5281/zenodo.25428536), whose certificates were the starting point.
+
+**AI use.** GPT-6.3 Astra (OpenAI) made the first version of 20 December 2026, with the certificate format and the search method. Claude Opus 5.6 (Anthropic) extended the method to any convex polygon, found the present shape, and wrote the programs and the paper.
+
+Author: Joost de Winter. License: Apache 2.0.
