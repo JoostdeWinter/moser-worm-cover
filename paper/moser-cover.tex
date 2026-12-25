@@ -105,10 +105,10 @@ The file \texttt{cover.json.xz} holds the sides, the balanced sets and the case 
 
 The case tree was found numerically with linear programs. If the current rotations leave a possible obstruction, its contacts suggest a new rotation or a comparison. The shape was found by minimizing the area against a growing set of curves that are hard to cover. The numerical search plays no part in the proof. In this search no curve needed more than 99.95\% of the size of $K$. This suggests that shapes of this kind cannot go much below area 0.2483.
 
-There is no Lean proof of this result yet, and no independent person has reviewed it.
+The folder \texttt{lean} of the repository holds a proof in Lean 4 of the whole statement: $K$ is convex, covers every curve of length 1 by a rotation and a translation, and has the stated area. It uses only the three standard axioms of Lean. The step from a curve to finitely many points is taken from the Lean files of Keller \cite{keller} and Du \cite{du}. No independent person has reviewed the result yet.
 
 \section{Credits}
-The work started from the certificates of Blanco G\'omez \cite{blanco} and builds on Keller \cite{keller}, Tanaka \cite{tanaka}, Gu \cite{gu} and Wright \cite{wright}. GPT-6.3 Astra (OpenAI) made a first version on 20 December 2026. It consists of a symmetric pentagon of area $0.2509544896$, the certificate format, the search program and the first checkers. Claude Opus 5.6 (Anthropic) extended the search program to any convex polygon, found the present shape, and wrote the present checkers and this note. The checkers follow the design of the first version.
+The work started from the certificates of Blanco G\'omez \cite{blanco} and builds on Keller \cite{keller}, Tanaka \cite{tanaka}, Gu \cite{gu} and Wright \cite{wright}. GPT-6.3 Astra (OpenAI) made a first version on 20 December 2026. It consists of a symmetric pentagon of area $0.2509544896$, the certificate format, the search program and the first checkers. Claude Opus 5.6 (Anthropic) extended the search program to any convex polygon, found the present shape, and wrote the present checkers, the Lean proof and this note. The checkers follow the design of the first version.
 
 \begin{thebibliography}{9}\small
 \bibitem{table} D. Davis, P. Ivanisvili, T. Tao and contributors, \emph{Optimization constants in mathematics}, entry 13a. \url{https://teorth.github.io/optimizationproblems/constants/13a.html}
