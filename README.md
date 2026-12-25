@@ -6,6 +6,7 @@ Moser asked in 1966 for the smallest shape that can cover every curve of length 
 
 - Exact area: 6904434120858907849280850330945750058482408537/27773628828406650464181228220407711814625000000
 - This is an upper bound for constant 13a on [Optimization Constants in Mathematics](https://teorth.github.io/optimizationproblems/constants/13a.html). Lower is better. On 25 December 2026 the smallest value listed there was 0.2560904278 (unverified) and the smallest verified value was 0.2564005641.
+- Reflections are not allowed here. If they are, a smaller cover is known: the quadrilateral of area 0.24633 by [Ethan Keller](https://arxiv.org/abs/2609.21968).
 - The written argument is in [paper/moser-cover.pdf](paper/moser-cover.pdf).
 
 ## Check it yourself
@@ -33,7 +34,7 @@ python3 audit.py    # about 40 seconds on two cores
 
 ## Status
 
-The proof in `lean/` covers the whole argument: the shape is convex, it covers every curve of length 1, and it has the stated area. It uses only the three standard axioms of Lean. The two Python programs check the final cases and rely on the written argument in Section 2 of the paper. No independent person has reviewed the result yet.
+The proof in `lean/` covers the whole argument: the shape is convex, it covers every curve of length 1, and it has the stated area. It uses only the three standard axioms of Lean. A second checker, con-ron, accepts the same proof. The two Python programs check the final cases and rely on the written argument in Section 2 of the paper. No independent person has reviewed the result yet.
 
 ## Credits
 

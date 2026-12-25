@@ -550,6 +550,26 @@ theorem prior_spec {A n : ℕ} {prior : List (ℕ × ℕ)}
       · rw [h1]
     · exact ih e t ht
 
+/-! The operations of the checker in the usual notation. These are stated for variables, so that no
+kernel has to unfold a shift by a large number. -/
+
+theorem shr_nota (a b : ℕ) : Nat.shiftRight a b = a >>> b := rfl
+theorem add_nota (a b : ℕ) : Nat.add a b = a + b := rfl
+theorem sub_nota (a b : ℕ) : Nat.sub a b = a - b := rfl
+theorem mul_nota (a b : ℕ) : Nat.mul a b = a * b := rfl
+theorem mod_nota (a b : ℕ) : Nat.mod a b = a % b := rfl
+theorem pow_nota (a b : ℕ) : Nat.pow a b = a ^ b := rfl
+theorem succ_nota (a : ℕ) : Nat.succ a = a + 1 := rfl
+
+theorem final_eq (D : ℕ) (pr : List ℕ) (r l n ex t Z : ℕ) : final D pr r l n ex t Z =
+    (Nat.blt (Z >>> 16768) off &&
+      (Nat.beq ((Z % fld ^ 65) >>> (256 * n)) (Z % fld * one (65 - n)) &&
+      (Nat.blt 0 t && (Nat.blt (lim D t) (2 ^ 254) &&
+      now (top + lim D t) fun K => now (low n Z >>> 256) fun X =>
+      now ((low n (Z >>> 128) + off * one (n + 1) - low n Z) >>> 256)
+        fun Y => lengthOK pr K r l n ex X Y)))) := by
+  simp only [final, and_eq, shr_nota, add_nota, sub_nota, mul_nota, mod_nota, pow_nota, succ_nota]
+
 /-! ## A final case is impossible -/
 
 set_option maxHeartbeats 1000000 in
@@ -620,13 +640,8 @@ theorem leaf_sound {D : ℕ} (hD : 0 < D) {B : List Br} (hB : ∀ b ∈ B, b.Sma
   obtain ⟨T, hT⟩ : ∃ T, T = g₀ - m₀ := ⟨_, rfl⟩
   rw [← hT] at h
   set M := lim D T with hM
-  have h' : (Nat.blt ((Z >>> 256) >>> 16768) off &&
-      (Nat.beq (((Z >>> 256) % fld ^ 65) >>> (256 * n)) (((Z >>> 256) % fld) * one (65 - n)) &&
-      (Nat.blt 0 T && (Nat.blt M (2 ^ 254) &&
-      now (top + M) fun K => now ((low n (Z >>> 256)) >>> 256) fun X =>
-      now ((low n ((Z >>> 256) >>> 128) + off * one (n + 1) - low n (Z >>> 256)) >>> 256)
-        fun Y => lengthOK pr K r l n ex X Y)))) = true := by
-    rw [← and_eq, ← and_eq, ← and_eq, ← and_eq]; exact h
+  have h' := h
+  rw [final_eq] at h'
   clear h
   simp only [Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, now_eq] at h'
   obtain ⟨k1, k2, hTpos, hMlt, h⟩ := h'

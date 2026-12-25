@@ -1,23 +1,26 @@
 module
 
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.MetricSpace.Isometry
 
 /-!
-# Two convex covers for Moser's worm problem
+# A convex cover for Moser's worm problem, without reflections
 
 Moser's worm problem asks for the smallest area of a set in the plane that covers every curve of
-length one. Here the set is convex and may be rotated and moved, without reflections. This is the
-constant `13a` on the page "Optimization Constants in Mathematics".
+length one. Here the set is convex, and a curve may be rotated and translated but not reflected. This
+is constant 13a on the page "Optimization constants in mathematics".
 
-* `moser_octagon`: a convex shape with eight sides and area `0.24859675930417513…`.
-* `moser_pentagon`: a convex pentagon with area `0.25095448953665334…`.
+The theorem `moser_octagon` gives a convex polygon with eight sides that covers every such curve. Its
+area is `0.24859675930…`, so the constant is at most this number. The theorem does not say that this is
+the smallest possible area. If reflections are allowed, a smaller cover is known (Ethan Keller,
+arXiv:2609.21968, area `0.24633…`).
 
-The definitions are those of the formalizations by Ethan Keller and G. Du (Apache License 2.0):
-a unit arc is a continuous curve on `[0, 1]` with length (total variation) one, and a rigid motion
-is `z ↦ u z + t` with `‖u‖ = 1`.
+The definitions are those of the formalizations by Ethan Keller and G. Du (Apache License 2.0). A unit
+arc is a continuous curve on `[0, 1]` with length (total variation) one. A rigid motion is a map
+`z ↦ u z + t` with `‖u‖ = 1`.
 -/
 
 @[expose] public section
@@ -65,8 +68,8 @@ end MoserWorm
 
 end
 
-/-- The shape with eight sides is convex, covers every curve of length one after a rotation and a
-translation, and has this area. -/
+/-- The set `K` given by these eight inequalities is convex, every curve of length one fits in it after
+a rotation and a translation, and its area is this fraction. -/
 theorem moser_octagon : ∃ K : Set ℂ, K = {z : ℂ |
       z.re + 3041 / 10000 * z.im ≤ 34293 / 100000 ∧
       z.re + 5651 / 10000 * z.im ≤ 35379 / 125000 ∧
@@ -79,12 +82,3 @@ theorem moser_octagon : ∃ K : Set ℂ, K = {z : ℂ |
     MoserWorm.IsConvexRigidUniversalCover K ∧ MeasureTheory.volume K = _root_.ENNReal.ofReal
       (6904434120858907849280850330945750058482408537 /
         27773628828406650464181228220407711814625000000) := by sorry
-
-/-- The same for the pentagon. -/
-theorem moser_pentagon : ∃ K : Set ℂ, K = {z : ℂ |
-      -z.re - 761 / 1000 * z.im ≤ 0 ∧
-      z.re - 13 / 50 * z.im ≤ 51739 / 100000 ∧
-      z.re ≤ 46335 / 100000 ∧
-      z.re + 13 / 50 * z.im ≤ 51739 / 100000 ∧
-      -z.re + 761 / 1000 * z.im ≤ 0} ∧
-    MoserWorm.IsConvexRigidUniversalCover K ∧ MeasureTheory.volume K = _root_.ENNReal.ofReal (166545946981 / 663650000000) := by sorry

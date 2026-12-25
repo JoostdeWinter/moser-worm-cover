@@ -2,7 +2,6 @@ module
 
 public import MoserWormCover.WormDefs
 public import MoserPolygon.Octagon.Cover
-public import MoserPolygon.PentagonCover
 
 @[expose] public section
 
@@ -19,14 +18,5 @@ theorem moser_octagon : ∃ K : Set ℂ, K = {z : ℂ |
       (6904434120858907849280850330945750058482408537 /
         27773628828406650464181228220407711814625000000) :=
   MoserWorm.Polygon.octagon_main
-
-theorem moser_pentagon : ∃ K : Set ℂ, K = {z : ℂ |
-      -z.re - 761 / 1000 * z.im ≤ 0 ∧
-      z.re - 13 / 50 * z.im ≤ 51739 / 100000 ∧
-      z.re ≤ 46335 / 100000 ∧
-      z.re + 13 / 50 * z.im ≤ 51739 / 100000 ∧
-      -z.re + 761 / 1000 * z.im ≤ 0} ∧
-    MoserWorm.IsConvexRigidUniversalCover K ∧ MeasureTheory.volume K = _root_.ENNReal.ofReal (166545946981 / 663650000000) :=
-  MoserWorm.Polygon.pentagon_main
 
 end
