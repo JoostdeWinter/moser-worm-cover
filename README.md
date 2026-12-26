@@ -36,6 +36,10 @@ python3 audit.py    # about 40 seconds on two cores
 
 The proof in `lean/` covers the whole argument: the shape is convex, it covers every curve of length 1, and it has the stated area. It uses only the three standard axioms of Lean. A second checker, con-ron, accepts the same proof. The two Python programs check the final cases and rely on the written argument in Section 2 of the paper. No independent person has reviewed the result yet.
 
+## Related work (added 26 December 2026)
+
+Two slightly smaller covers without reflections exist. [Tomás Correia](https://doi.org/10.5281/zenodo.25421571) published a hexagon of area 0.248490 on 19 December 2026, and [Pranav Bijwe](https://github.com/pranavbijwe/moser-worm-se2-record) refined it to 0.248489 on 24 December 2026. I became aware of both on 26 December 2026, one day after publishing the present shape, which was found independently. As far as I know, the present shape is the smallest cover without reflections that has a complete proof in Lean.
+
 ## Credits
 
 The method builds on work by [Ethan Keller](https://arxiv.org/abs/2609.21968), [Toru Tanaka](https://github.com/truth-mines/moser-worm-direct-cover/tree/8c9f6fe9a80e06eeeb2981d685cf5ade3fc1513c), [Alex Gu](https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover), [Devin Wright](https://github.com/teorth/optimizationproblems/pull/1083) and [Roberto Blanco Gómez](https://doi.org/10.5281/zenodo.25428536), whose certificates were the starting point.
