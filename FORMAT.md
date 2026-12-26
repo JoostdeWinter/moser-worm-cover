@@ -5,7 +5,7 @@ The file is JSON compressed with xz. All numbers are integers or fractions writt
 | Key | Content |
 | --- | --- |
 | `normals`, `offsets` | the sides n·x ≤ h, counterclockwise |
-| `branches` | the balanced sets of sides, in the order of the branches |
+| `branches` | the balanced sets of sides, in the order of the branches. The weights of each set are scaled so that the last one is 1. |
 | `picks` | `picks[k][q]` tells which contact of branch k replaces each contact of an earlier branch q |
 | `tree` | the case tree in preorder, with equal kinds of data stored together |
 
