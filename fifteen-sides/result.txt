@@ -1,0 +1,15 @@
+at 60.0 s: nodes 67342 final cases 63365 rotations 3552 comparisons 424 reused 144832 solved 1025986 stuck 0 redone 3304+243 failed 21 gaps 0 queue 4 most rotations 22 depth 44 terms 10.8 progress 91.5647%
+at 120.0 s: nodes 217301 final cases 202588 rotations 12654 comparisons 2059 reused 433545 solved 2390697 stuck 0 redone 6414+484 failed 30 gaps 0 queue 8 most rotations 23 depth 45 terms 10.5 progress 97.3192%
+at 180.0 s: nodes 338902 final cases 314258 rotations 20734 comparisons 3909 reused 911451 solved 3491537 stuck 0 redone 8327+620 failed 31 gaps 0 queue 8 most rotations 39 depth 67 terms 10.7 progress 98.5685%
+at 240.0 s: nodes 698266 final cases 656961 rotations 36058 comparisons 5246 reused 1153559 solved 4807656 stuck 0 redone 12359+928 failed 64 gaps 0 queue 8 most rotations 40 depth 67 terms 10.0 progress 99.8063%
+at 300.0 s: nodes 1004574 final cases 941993 rotations 53828 comparisons 8752 reused 1302965 solved 6099897 stuck 0 redone 17355+1279 failed 77 gaps 0 queue 8 most rotations 40 depth 67 terms 9.8 progress 99.9193%
+at 360.0 s: nodes 1313664 final cases 1227789 rotations 72232 comparisons 13642 reused 1450533 solved 7436359 stuck 0 redone 22035+1594 failed 89 gaps 0 queue 8 most rotations 40 depth 67 terms 9.6 progress 99.9522%
+DONE 393.4 s: nodes 1497680 final cases 1399765 rotations 81002 comparisons 16914 reused 1547309 solved 8257750 stuck 0 redone 25588+1822 failed 99 gaps 0 queue 0 most rotations 40 depth 67 terms 9.5 progress 100.0000%
+open children per rotation 1.079, added rows 11596977
+polygons inside: 4447, final cases per rotation 17.28
+sides 15, branches 96, checksum 988cd3efbc30583f
+Every final case passed the exact check.
+Polygons used: 1180 with 9.4 corners and 27.9 balanced sets on average, D = 40000. The given one: 603 times.
+Files for Lean: 189 with 21252 pieces and 1399765 final cases, 18.2 contacts on average.
+All branches: 1399765 final cases, 81002 rotations, 16914 comparisons. A complete tree needs 1399765 cases.
+Second check: 1399765 cases passed in this run, 160558112 intervals tested, tree complete.

@@ -1,0 +1,14 @@
+This run was made on a Windows laptop with ten threads. The compiler there (clang) has no functions for long double,
+so the program was compiled with double instead. This only concerns the search. The checks use whole numbers.
+
+at 60.0 s: nodes 192873 final cases 179246 rotations 12931 comparisons 687 reused 749271 solved 2976730 stuck 0 redone 4712+280 failed 29 gaps 0 queue 40 most rotations 46 depth 85 terms 11.2 progress 96.9915%
+at 300.0 s: nodes 391577 final cases 359132 rotations 31746 comparisons 690 reused 2820771 solved 6809626 stuck 0 redone 4927+281 failed 29 gaps 0 queue 40 most rotations 64 depth 130 terms 12.1 progress 96.9928%
+at 600.1 s: nodes 648737 final cases 592464 rotations 55320 comparisons 944 reused 5499935 solved 11476337 stuck 0 redone 5573+304 failed 31 gaps 0 queue 40 most rotations 65 depth 130 terms 14.3 progress 99.3786%
+at 900.1 s: nodes 2464863 final cases 2282232 rotations 163924 comparisons 18699 reused 8758001 solved 20942645 stuck 0 redone 24163+1587 failed 101 gaps 0 queue 40 most rotations 71 depth 130 terms 11.2 progress 99.9577%
+DONE 986.5 s: nodes 2963856 final cases 2744607 rotations 197357 comparisons 21893 reused 9956443 solved 24780662 stuck 0 redone 28607+1852 failed 111 gaps 0 queue 0 most rotations 71 depth 130 terms 10.9 progress 100.0000%
+open children per rotation 1.040, added rows 12975936
+polygons inside: 4318, final cases per rotation 13.91
+sides 15, branches 96, checksum 807eac26d3abdf41
+Every final case passed the exact check.
+All branches: 2744607 final cases, 197357 rotations, 21893 comparisons. A complete tree needs 2744607 cases.
+Second check: 2744607 cases passed in this run, 2239713034 intervals tested, tree complete.

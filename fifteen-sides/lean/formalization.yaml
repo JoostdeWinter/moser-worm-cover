@@ -1,0 +1,221 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A convex cover of area 0.247363 for Moser's worm problem, without reflections"
+  description: >-
+    Moser's worm problem (1966) asks for the smallest area of a shape in the plane that can cover
+    every curve of length one. This project treats convex shapes, where the curve may be rotated and
+    translated but not reflected. This is constant 13a in the list "Optimization constants in
+    mathematics". The theorem `moser_fifteen` gives an explicit convex polygon with fifteen sides and
+    rational coefficients. It states that every curve of length one fits in this polygon after a
+    rotation and a translation, and that the area of the polygon is exactly
+    144074466204751529338982688198378449093217520734385129829/582442597590558689672175456270381596056470694764000000000,
+    which is 0.247362515723... The constant is therefore at most this number. The theorem does not
+    say that the polygon is the smallest possible one. When reflections are allowed, smaller covers
+    are known: the quadrilateral of area 0.24633... by Ethan Keller and the hexagon of area 0.243900
+    by Tomás Correia.
+    The proof reduces a curve that does not fit to a convex polygon whose corners are visited by a
+    path of length at most one. A tree of 81,002 rotations and 16,914 comparisons then splits all
+    possibilities into 1,399,765 cases. In each case a weighted sum of inequalities shows that the
+    path is longer than one, which is a contradiction. The kernel of Lean evaluates all cases.
+  authors:
+    - "Joost de Winter"
+  responsible_maintainers:
+    - "Joost de Winter"
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.MG"]
+  msc2020: ["52A38", "52A10", "52C15"]
+
+sources:
+  - title: "Smaller convex covers for Moser's worm problem"
+    authors:
+      - "Joost de Winter"
+    id: "https://github.com/JoostdeWinter/moser-worm-cover"
+    type: "other"
+    location: "paper/moser-cover-v2.pdf in this repository, Theorem 1"
+    relationship: "formalizes"
+    author_endorsement: "participated"
+    note: >-
+      Unpublished manuscript in the same repository, 28 December 2026, not peer reviewed. It gives the
+      polygon and the written argument. The Lean proof uses the case tree that the program in the
+      folder "program" found.
+  - title: "Improved bounds for universal convex covers of unit arcs"
+    authors:
+      - "Ethan Keller"
+    id: "https://arxiv.org/abs/2609.21968"
+    type: "paper"
+    location: "Theorem 1.1 and Section 4"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      Source of the method: a curve that does not fit is reduced to a polygon with a short path, and
+      a finite tree of cases excludes it. Keller treats a quadrilateral and allows reflections, with
+      area 0.24633... The present result treats a polygon with fifteen sides without reflections, so
+      the two values belong to different versions of the problem.
+  - title: "Rotation-only certificate for a convex cover of unit arcs"
+    authors:
+      - "Alex Gu"
+    id: "https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover"
+    type: "other"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      Source of the step that avoids reflections: the path is read backwards where Keller reflects it.
+  - title: "An upper bound C_13a < 0.2567005 for Moser's worm problem under rotations and translations"
+    authors:
+      - "Roberto Blanco Gómez"
+    id: "https://doi.org/10.5281/zenodo.25428536"
+    type: "other"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      The form of the final cases was extended from quadrilaterals to any convex polygon.
+  - title: "An upper bound C_13a < 0.2479486 for Moser's worm problem under rotations and translations"
+    authors:
+      - "Roberto Blanco Gómez"
+    id: "https://doi.org/10.5281/zenodo.25688823"
+    type: "other"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      The smallest upper bound that was listed on 27 December 2026. This decagon was one of the starting
+      shapes in the numerical search for the present polygon.
+  - title: "Two Rational Hexagons for Moser's Worm Problem: Upper Bounds 0.243900 and 0.24849"
+    authors:
+      - "Tomás Correia"
+    id: "https://doi.org/10.5281/zenodo.25421571"
+    type: "other"
+    relationship: "background"
+    author_endorsement: "not-contacted"
+    note: >-
+      The hexagon of area 0.24849 for rotations and translations only was another starting shape in the
+      numerical search.
+  - title: "Optimization constants in mathematics, constant 13a"
+    contributors:
+      - name: "Damek Davis"
+        role: "maintainer"
+      - name: "Paata Ivanisvili"
+        role: "maintainer"
+      - name: "Terence Tao"
+        role: "maintainer"
+    id: "https://teorth.github.io/optimizationproblems/constants/13a.html"
+    type: "other"
+    relationship: "background"
+    note: >-
+      Defines the constant without reflections and lists the known bounds. On 27 December 2026 the
+      smallest upper bound listed there was 0.2479485223 (Roberto Blanco Gómez,
+      doi:10.5281/zenodo.25688823, marked as unverified), and the smallest verified one was
+      0.2564005641 (G. Du, PALOMAR-2026-12-20-000156). The largest lower bound listed was 0.2395.
+  - title: "The worm problem of Leo Moser"
+    authors:
+      - "Rick Norwood"
+      - "George Poole"
+      - "Michael Laidacker"
+    id: "https://doi.org/10.1007/BF02187832"
+    type: "paper"
+    relationship: "background"
+    note: "Discrete & Computational Geometry 7 (1992), 153–162. States Moser's question of 1966 and its history."
+
+related_formalizations:
+  - id: "https://github.com/math-optimization-problems/c13a-moser-convex-worm-cover"
+    relationship: "builds-on"
+    note: >-
+      G. Du, commit 046dd6f, PALOMAR-2026-12-20-000156: a quadrilateral of area 0.2564005641 for the
+      same constant. The three files in MoserWormCover/ and the definitions in Challenge.lean are
+      copied from it unchanged (Apache License 2.0). They contain the step from a curve to a polygon
+      with a short path.
+  - id: "https://github.com/JoostdeWinter/moser-worm-cover/tree/8f50028/lean"
+    relationship: "builds-on"
+    note: >-
+      The earlier proof in the same repository for a polygon with eight sides (folder lean, 25 December
+      2026). The present proof adds polygons inside the given one, and an order of the balanced sets
+      that can differ from rotation to rotation.
+  - id: "https://github.com/ethan-keller/moser-worm-improved-bounds"
+    relationship: "builds-on"
+    note: >-
+      Ethan Keller, the formalization that belongs to arXiv:2609.21968. The files by G. Du adapt it.
+  - id: "https://github.com/rincewind611/moser-worm-hexagon"
+    relationship: "independent"
+    note: >-
+      Michael King, a hexagon of area 0.248266 for the same constant, 27 December 2026. It uses Lean
+      files from the folder lean of this repository. No Lean code from it is used here.
+  - id: "https://github.com/truth-mines/moser-worm-direct-cover"
+    relationship: "independent"
+    note: >-
+      Toru Tanaka, a mirror-symmetric quadrilateral for the same constant, and a proof that Keller's
+      quadrilateral is not a cover without reflections. No Lean code from it is used.
+
+status:
+  scope: >-
+    The complete result is proven: the polygon is convex, every continuous curve on [0, 1] with length
+    (total variation) exactly one fits in it after a rotation and a translation, and its Lebesgue
+    measure is the stated number. Not covered: whether a smaller convex cover exists, and curves
+    shorter than one, which are not mentioned in the theorem. The count of sorry excludes the
+    deliberate placeholder in Challenge.lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "moser_fifteen"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude Opus 5.6"]
+      framework: "Claude app"
+      tool_setup: >-
+        Claude Opus 5.6 (Anthropic) found the polygon, wrote the C++ program that finds and checks the
+        case tree, the manuscript, and all Lean files outside MoserWormCover/.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "subscription-based"
+        hardware: "two processor cores for the proof, ten cores of a laptop for tests of the search"
+    - method: "agent"
+      models: ["GPT-6.3 Astra"]
+      tool_setup: >-
+        GPT-6.3 Astra (OpenAI) made the first version of 20 December 2026: a pentagon of area
+        0.2509544896, the format of the cases, the search program and the first checkers.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "subscription-based"
+        hardware: "not tracked"
+  spend_usd: "subscription-based"
+  notes: >-
+    Joost de Winter chose the problem, directed the work, and is responsible for the result. The
+    definitions and the step from a curve to a polygon come from earlier formalizations, see
+    related_formalizations.
+
+fidelity:
+  divergences: >-
+    None known. The statement excludes reflections, as constant 13a does. Moser's original question
+    also allows shapes that are not convex.
+
+review:
+  status: "unchecked"
+  notes: >-
+    No independent person has reviewed the manuscript or the Lean statement. The same case tree was
+    also checked in two separate ways by the C++ program in this repository (program/proof.cpp and
+    program/second.cpp).
+
+alignment:
+  statements:
+    - source: "paper/moser-cover-v2.pdf, Theorem 1"
+      lean: "moser_fifteen"
+      module: "Challenge"
+      status: "proved"
+      note: >-
+        The fifteen inequalities are the rows of Table 1 as exact fractions. The predicate
+        IsConvexRigidUniversalCover says that the set is convex and that for every curve of length one
+        some map z ↦ u z + t with |u| = 1 moves the curve into the set.
+
+acknowledgements: >-
+  Mathlib. Ethan Keller and G. Du for the formalizations that this proof builds on. Tomás Correia and
+  Roberto Blanco Gómez for the shapes that the search started from. Toru Tanaka, Alex Gu, Devin Wright
+  and Roberto Blanco Gómez for the earlier covers and certificates.

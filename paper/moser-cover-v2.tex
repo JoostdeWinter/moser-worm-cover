@@ -1,0 +1,148 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,microtype,booktabs,xcolor,tikz,hyperref}
+\definecolor{dark}{HTML}{123E46}\definecolor{wash}{HTML}{E8F4F1}\definecolor{verm}{HTML}{BE481E}
+\hypersetup{colorlinks=true,urlcolor=dark,linkcolor=dark,citecolor=dark,pdftitle={Smaller convex covers for Moser's worm problem},pdfauthor={Joost de Winter}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\st}{\top}\newcommand{\tr}{\tau}\newcommand{\norm}[1]{\lVert#1\rVert}
+\newtheorem{theorem}{Theorem}
+\title{Smaller convex covers for Moser's worm problem}
+\author{Joost de Winter}
+\date{28 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Moser asked in 1966 for the smallest shape that can cover every plane curve of length one. We give a convex polygon with fifteen sides and area 0.247363 that covers every such curve, using rotations and translations only. The complete proof is checked in Lean. A slightly smaller polygon of the same form has area 0.247336, and its proof is checked by a separate program. Both are proofs by cases, and three changes to an earlier version make the number of cases more than ten times smaller for the same shape. A numerical search from very different starting shapes leads to the same outline each time. It suggests that shapes with this outline cannot have an area below about 0.2473.
+\end{abstract}
+
+\section{Result}
+Write $C_{13a}$ for the smallest area of a convex set that contains a translated and rotated copy of every plane curve of length one. Reflections are excluded. This is the convention of entry 13a in \cite{table}.
+
+\begin{theorem}\label{main}
+Let $K=\{x\in\mathbb R^2: n_i\cdot x\le h_i,\ i=0,\dots,14\}$ with the values in Table~\ref{sides}. Then $K$ contains a translated and rotated copy of every plane curve of length one, and
+\[ C_{13a}\le\operatorname{area}(K)=0.247362515723\ldots<0.24736252. \]
+\end{theorem}
+
+\begin{theorem}\label{second}
+The same holds for the polygon $\{x\in\mathbb R^2: n_i\cdot x\le h_i',\ i=0,\dots,14\}$ with the values $h_i'$ in Table~\ref{sides}, so
+\[ C_{13a}\le0.247335782759\ldots<0.24733579. \]
+\end{theorem}
+
+Theorem~\ref{main} is checked in Lean. Theorem~\ref{second} is checked by the program described in Section~\ref{checking}.
+
+\begin{table}[h]\centering\small
+\setlength{\tabcolsep}{5pt}\begin{tabular}{rrrrr@{\qquad}rrrrr}\toprule
+$i$ & $n_{i,1}$ & $n_{i,2}$ & $h_i$ & $h_i'$ & $i$ & $n_{i,1}$ & $n_{i,2}$ & $h_i$ & $h_i'$ \\ \midrule
+0 & $-1$ & $-0.0846$ & $0.348046$ & $0.348030$ & 8 & $1$ & $0.6228$ & $0.147712$ & $0.147706$ \\
+1 & $-0.5278$ & $-1$ & $0.249063$ & $0.249051$ & 9 & $1$ & $0.7163$ & $0.150655$ & $0.150648$ \\
+2 & $-0.4617$ & $-1$ & $0.232367$ & $0.232358$ & 10 & $1$ & $0.8976$ & $0.216930$ & $0.216921$ \\
+3 & $-0.3460$ & $-1$ & $0.206735$ & $0.206727$ & 11 & $1$ & $0.9685$ & $0.248581$ & $0.248569$ \\
+4 & $-0.2488$ & $-1$ & $0.188094$ & $0.188083$ & 12 & $0.8815$ & $1$ & $0.297207$ & $0.297195$ \\
+5 & $1$ & $0.3581$ & $0.178047$ & $0.178039$ & 13 & $-1$ & $0.1278$ & $0.376916$ & $0.376899$ \\
+6 & $1$ & $0.4800$ & $0.151225$ & $0.151217$ & 14 & $-1$ & $0.0871$ & $0.358486$ & $0.358462$ \\
+7 & $1$ & $0.5086$ & $0.148250$ & $0.148243$ & &&&& \\
+\bottomrule\end{tabular}
+\caption{The sides of both polygons in counterclockwise order. All values are exact.}\label{sides}
+\end{table}
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[x=5.1cm,y=5.1cm,line join=round,line cap=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0.00367,0.28961) -- (-0.08650,0.24325) -- (-0.11604,0.22602) -- (-0.14154,0.20753) -- (-0.49986,-0.10465) -- (-0.46391,-0.11446) -- (-0.33692,-0.13531) -- (-0.22659,-0.15083) -- (-0.18402,-0.15310) -- (0.22689,-0.14845) -- (0.33476,-0.13531) -- (0.45492,-0.11602) -- (0.50178,-0.10465) -- (0.41753,-0.02813) -- (0.11584,0.22451) -- cycle;
+\draw[line width=1.5pt,draw=verm] (0.45504,-0.06223) -- (0.29819,-0.10475) -- (0.13320,-0.14950) -- (0.02074,-0.12171) -- (-0.35556,-0.02866) -- (-0.49984,-0.10465);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=5.1cm,y=5.1cm,line join=round,line cap=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0.00367,0.28961) -- (-0.08650,0.24325) -- (-0.11604,0.22602) -- (-0.14154,0.20753) -- (-0.49986,-0.10465) -- (-0.46391,-0.11446) -- (-0.33692,-0.13531) -- (-0.22659,-0.15083) -- (-0.18402,-0.15310) -- (0.22689,-0.14845) -- (0.33476,-0.13531) -- (0.45492,-0.11602) -- (0.50178,-0.10465) -- (0.41753,-0.02813) -- (0.11584,0.22451) -- cycle;
+\draw[line width=1.5pt,draw=verm] (0.00366,0.28959) -- (0.11124,0.19181) -- (0.11997,0.18347) -- (0.12882,0.17450) -- (0.13735,0.16537) -- (0.14563,0.15597) -- (0.15362,0.14637) -- (0.16137,0.13650) -- (0.16880,0.12647) -- (0.17600,0.11614) -- (0.18281,0.10575) -- (0.18943,0.09501) -- (0.19550,0.08448) -- (0.29632,-0.09850) -- (0.28196,-0.13138) -- (0.02701,-0.15033) -- (0.01966,-0.15067) -- (0.01213,-0.15087) -- (0.00467,-0.15096) -- (-0.00287,-0.15091) -- (-0.01040,-0.15073) -- (-0.01787,-0.15043) -- (-0.02540,-0.15000) -- (-0.03284,-0.14944) -- (-0.04036,-0.14875) -- (-0.04776,-0.14794) -- (-0.18898,-0.13063);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=5.1cm,y=5.1cm,line join=round,line cap=round]
+\filldraw[fill=wash,draw=dark,line width=.9pt] (0.00367,0.28961) -- (-0.08650,0.24325) -- (-0.11604,0.22602) -- (-0.14154,0.20753) -- (-0.49986,-0.10465) -- (-0.46391,-0.11446) -- (-0.33692,-0.13531) -- (-0.22659,-0.15083) -- (-0.18402,-0.15310) -- (0.22689,-0.14845) -- (0.33476,-0.13531) -- (0.45492,-0.11602) -- (0.50178,-0.10465) -- (0.41753,-0.02813) -- (0.11584,0.22451) -- cycle;
+\draw[line width=1.5pt,draw=verm] (-0.14153,0.20751) -- (0.04563,0.18114) -- (0.09643,0.17392) -- (0.10772,0.17206) -- (0.12042,0.16963) -- (0.20320,0.15131) -- (0.20221,0.07923) -- (0.20123,0.00864) -- (0.19915,-0.14207) -- (0.12120,-0.14659) -- (0.05179,-0.15042) -- (-0.15772,-0.14848);
+\end{tikzpicture}
+\caption{Three curves of length one inside the polygon, to scale. They are among the curves that leave the least room.}
+\end{figure}
+
+On 27 December 2026 the smallest upper bound listed in \cite{table} was $0.2479485223$ by Blanco G\'omez \cite{blanco5}, marked there as unverified. It belongs to a polygon with ten sides, whose proof uses the method of the first version of the present note \cite{v1}. The area in Theorem~\ref{second} is $0.25\%$ below it. The first version gave a polygon with eight sides and area $0.248597$. If reflections are also allowed, smaller convex covers are known: the quadrilateral of area $0.24633$ by Keller \cite{keller} and the hexagon of area $0.243900$ by Correia \cite{correia}. Tanaka \cite{tanaka} proved that the one by Keller is not a cover without reflections.
+
+\section{Proof}
+The argument is that of the first version of this note \cite{v1}, with three changes in Section~\ref{sets} that make the case tree much smaller. It uses Keller's finite obstruction argument \cite[Section 4]{keller} and the path reversal of Gu \cite{gu}, and it extends the certificate format of Blanco G\'omez \cite{blanco} to any convex polygon.
+
+\subsection{A polygon and a shortest visiting path}
+Write $K$ for either polygon, and suppose a curve of length one cannot be placed in $K$. Then some finite set of its points cannot be placed. Otherwise take nested finite sets with dense union that all contain one fixed point. Their placements lie in a compact set, and a converging subsequence places the whole curve.
+
+Let $Q$ be the convex hull of such a finite set. If the points were collinear they would fit, since $K$ contains a segment longer than one. Choose a shortest open path that visits every vertex of $Q$ once. Its length $\ell$ is at most one, since the original curve visits these vertices in some order.
+
+\emph{Every set of vertices visited up to some moment is an interval of the boundary order.} A shortest path does not cross itself. The first edge of any remaining part of the path must join neighbours on the hull of the remaining vertices, since a diagonal would leave vertices on both sides and force a crossing. After the first step the current vertex is an endpoint of the remaining boundary list, and each further step removes an endpoint.
+
+\subsection{Fixing the orientation}
+Let $\tr(P)$ be the position of vertex $P$ in the visiting path. Follow the supporting vertices of $Q$ for two opposite directions through a half-turn. The two vertices swap roles, so the sign of the difference of their positions changes at some direction. There the closed intervals of positions of the two opposite faces overlap, while the faces have no vertex in common. So an edge of one face has endpoints whose positions strictly enclose the position of a vertex of the other face.
+
+Rotate $Q$ so that this edge is horizontal and lies below. Call its left and right endpoints $P_-$ and $P_+$, and the opposite vertex $P_0$. After reversing the path if necessary, $\tr(P_-)<\tr(P_0)<\tr(P_+)$.
+
+\subsection{Eliminating translations}\label{sets}
+Let $K'$ be a polygon with sides $n_i\cdot x\le h_i$. Call a set $T$ of its sides \emph{balanced} if there are weights $w_i>0$ with $\sum_{i\in T}w_in_i=0$, and no smaller subset has this property. A balanced set has two or three sides, and its weights are unique up to a common factor. Write $s(v)=\max_{x\in Q}v\cdot x$. For a rotation $M$ the polygon $M^\st Q$ can be translated into $K'$ exactly when
+\[ E_T:=\sum_{i\in T}w_i\,s(Mn_i)\ \le\ H_T:=\sum_{i\in T}w_ih_i\qquad\text{for every balanced set }T\text{ of }K'. \]
+This is Farkas' lemma for the two unknown coordinates of the translation, combined with Carath\'eodory's theorem. If the left side is larger for some $T$, we say that $Q$ is too wide for $T$.
+
+\emph{Polygons inside.} The polygon $K$ has 96 balanced sets, and most of them play no part at a given rotation. If $Q$ cannot be placed in $K$, it cannot be placed in a polygon $K'\subset K$ either. So for each rotation $M$ in the proof we may choose a polygon $K'\subset K$ with fewer sides, and use only the balanced sets of $K'$. The polygons $K'$ in the proof have some of the corners of $K$. Between two chosen corners that are not neighbours, a chord replaces the sides of $K$. The numbers of a chord are rounded such that $K'$ stays inside $K$. The proof of Theorem~\ref{main} uses 1,179 of these polygons. On average there are 18 balanced sets for a rotation.
+
+\emph{The order of the sets.} For each rotation $M$ in the proof, the balanced sets of its polygon $K'$ are put in an order $T_1,\dots,T_N$. An uncovered $Q$ is too wide for at least one of them, so it lies in one of $N$ branches. In branch $k$ it is too wide for $T_k$, and not too wide for $T_1,\dots,T_{k-1}$. The order may be different at each rotation. The search first takes all sets that lead to a final case at once, then the set that is hardest to close, then again the sets that are easy with this new information, and so on.
+
+\emph{Sets that are not too wide.} In branch $k$ we have $E_{T_q}\le H_{T_q}$ for $q<k$. Let $G$ be $E_{T_q}$ with each $s(Mn_i)$ replaced by $(Mn_i)\cdot P$, where $P$ is any vertex of $Q$. The replacement cannot increase the value, so $G\le H_{T_q}$. The certificate states which vertices are used. They may be contacts that belong to other rotations, and this inequality can be used in every later case below this branch.
+
+\subsection{Which vertices have been visited?}
+For each direction used in the certificate choose one vertex of $Q$ that is extreme in that direction. Use $P_0$ for up and $P_+$ for down, and keep $P_-$ as a second vertex for down. Several labels may share a vertex. The labels follow the boundary in the order
+\[ P_-,\ P_+,\ R_1,\dots,R_r,\ P_0,\ L_1,\dots,L_s, \]
+with right-facing directions $R$ and left-facing directions $L$. A right contact cannot be visited before $P_0$. Otherwise the visited set would contain it and $P_-$ while missing $P_0$ and $P_+$, one on each boundary route between them. When $P_0$ is visited, $P_-$ has been visited and $P_+$ has not, so all left contacts have been visited. This leaves four kinds of visited sets.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}\toprule
+moment & visited set, or its complement\\\midrule
+before $P_-$ & a block of the left list\\
+from $P_-$ until $P_0$ & $P_-$ and a final part of the left list\\
+from $P_0$ until $P_+$ & complement: $P_+$ and a first part of the right list\\
+after $P_+$ & complement: a block of the right list\\\bottomrule
+\end{tabular}\end{center}
+The case tree may also compare two contacts $A,B$. One branch assumes $\tr(A)\le\tr(B)$ and the other $\tr(B)\le\tr(A)$. In the first branch a visited set that contains $B$ also contains $A$.
+
+\subsection{The length contradiction}
+In a final case, combine with nonnegative weights some of the strict inequalities $E_{T_k}>H_{T_k}$, the weak inequalities $-G\ge-H_{T_q}$, the support inequalities $u_i\cdot(P_i-P_j)\ge0$, where $P_i$ is extreme in direction $u_i$, and $x(P_+)-x(P_-)\ge0$. This gives
+\[ \sum_i f_i\cdot P_i>B,\qquad \sum_i f_i=0, \]
+where $f_i$ is the total coefficient at $P_i$ and $B$ the total right-hand side. The programs check $B>0$, which forces a strict inequality to occur. Let $v_1,\dots,v_m$ be the visiting path and $F_k$ the sum of the $f_i$ over all labels visited by step $k$. The programs check $\norm{F_k}<B$ for every set in the table above that agrees with the comparisons made. A set and its complement have opposite sums. Therefore
+\[ \sum_i f_i\cdot P_i=\sum_{k=1}^{m-1}F_k\cdot(v_k-v_{k+1})\le B\sum_{k=1}^{m-1}\norm{v_{k+1}-v_k}=B\ell\le B, \]
+a contradiction. Every route through the case tree ends in such a case, so no uncovered curve exists.\hfill$\square$
+
+
+\section{Checking}\label{checking}
+\textbf{Theorem~\ref{main}.} The proof has 1,399,765 final cases, 81,002 rotations and 16,914 comparisons. A proof in Lean 4 covers the whole statement: $K$ is convex, covers every curve of length one by a rotation and a translation, and has the stated area. The kernel of Lean checks every final case, every rotation and every polygon inside $K$. The proof uses only the three standard axioms of Lean. The step from a curve to finitely many points is taken from the Lean files of Keller \cite{keller} and Du \cite{du}.
+
+\textbf{Theorem~\ref{second}.} The proof has 2,744,607 final cases, 197,357 rotations and 21,893 comparisons. There is no Lean proof of this theorem.
+
+\textbf{The program.} Both case trees were found by a program in C++. It checks every final case in two ways. The first check tests the four families of visited sets with whole numbers. The second check was written separately. It tests that each polygon lies inside $K$, finds the balanced sets by another formula, orders the contacts by exact fractions, and tests every interval of the boundary order that a visiting path can produce. The program also gives every branch an equal share of the weight of its parent. The weights of all final cases add up to one, computed modulo the prime $2^{61}-1$, which shows that no branch is missing. The search for the tree uses linear programs. If the current rotations leave a possible obstruction, its contacts suggest a new rotation or a comparison. The numerical search plays no part in the proof. No independent person has reviewed the results yet.
+
+The changes in Section~\ref{sets} make the case tree much smaller. For the polygon with eight sides of the first version, the number of final cases falls from 175,808 to 13,679.
+
+\section{How small can such a shape be?}
+The shapes were found by minimizing the area against a growing set of curves that are hard to cover. The polygon with eight sides of the first version, the hexagon of Correia \cite{correia} and the decagon of Blanco G\'omez \cite{blanco5} served as starting shapes. The result is a low roof with a slightly curved base, two corners of $51^\circ$ to $56^\circ$ at the ends and a top corner of about $123^\circ$. It is almost symmetric: it overlaps its own mirror image for 99.3\%.
+
+To test whether another outline does better, the search was repeated from a kite, a lens, a half disc, a parallelogram, a trapezium and a rectangle. All six ended at the same roof, with areas between 0.2474 and 0.2480. A right triangle and a circular slice of $30^\circ$ got stuck at larger areas, 0.2547 and 0.2580.
+
+The smallest area that the search reached for this outline is about 0.2474 with ten sides and 0.2473 with fifteen sides, and more sides hardly help. The polygon in Theorem~\ref{second} is close to its own limit. When it is shrunk by 0.002\%, there is a curve of length one that no longer fits. A proof needs some room, because the number of cases grows as the room shrinks. These limits are numerical observations. The first version of this note stated that shapes of this kind cannot go much below 0.2483. That estimate was too high, because its search had not yet reached the present outline.
+
+\section{Credits}
+The work builds on Keller \cite{keller}, Tanaka \cite{tanaka}, Gu \cite{gu}, Wright \cite{wright} and the certificates of Blanco G\'omez \cite{blanco}. The present shapes were found with the help of the hexagon of Correia \cite{correia} and the decagon of Blanco G\'omez \cite{blanco5}. Bijwe \cite{bijwe} refined Correia's hexagon to area $0.248489$, and King \cite{king} to $0.248266$ with a proof in Lean. GPT-6.3 Astra (OpenAI) made the first version of the certificate format, the search program and the checkers on 20 December 2026. Claude Opus 5.6 (Anthropic) found the present shapes and wrote the program in C++, the Lean proof and this note.
+
+\begin{thebibliography}{99}\small
+\bibitem{table} D. Davis, P. Ivanisvili, T. Tao and contributors, \emph{Optimization constants in mathematics}, entry 13a. \url{https://teorth.github.io/optimizationproblems/constants/13a.html}
+\bibitem{v1} J. de Winter, \emph{A smaller convex cover for Moser's worm problem}, 25 December 2026. File \texttt{paper/moser-cover.pdf} in \href{https://github.com/JoostdeWinter/moser-worm-cover}{the same repository}
+\bibitem{keller} E. Keller, \emph{Improved bounds for universal convex covers of unit arcs}, 2026. \href{https://arxiv.org/abs/2609.21968}{arXiv:2609.21968}
+\bibitem{gu} A. Gu, \emph{Rotation-only certificate}, 14 December 2026. \href{https://github.com/FireflySentinel/optimization-constants-llm-experiment/tree/a7dcaf1d16d13f4e0deb49af73783658c23d49c4/moser-worm-cover}{Files on GitHub}
+\bibitem{tanaka} T. Tanaka, \emph{Mirror-symmetric kite and chirality obstruction}, 10 December 2026. \href{https://github.com/truth-mines/moser-worm-direct-cover/tree/8c9f6fe9a80e06eeeb2981d685cf5ade3fc1513c}{Files on GitHub}
+\bibitem{wright} D. Wright, offset refinement, 17 December 2026. \href{https://github.com/teorth/optimizationproblems/pull/1083}{Pull request 1083}
+\bibitem{blanco} R. Blanco G\'omez, \emph{An upper bound $C_{13a}<0.2567005$ for Moser's worm problem under rotations and translations}, 18 December 2026. \href{https://doi.org/10.5281/zenodo.25428536}{doi:10.5281/zenodo.25428536}
+\bibitem{correia} T. Correia, \emph{Two rational hexagons for Moser's worm problem: upper bounds 0.243900 and 0.24849}, 19 December 2026. \href{https://doi.org/10.5281/zenodo.25421571}{doi:10.5281/zenodo.25421571}
+\bibitem{du} G. Du, \emph{Rigid-motion upper bound for Moser's convex worm cover constant}, 20 December 2026. \href{https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000156&version=1}{PALOMAR-2026-12-20-000156}
+\bibitem{bijwe} P. Bijwe, refined hexagon of area $0.248489$, 24 December 2026. \href{https://github.com/pranavbijwe/moser-worm-se2-record}{Files on GitHub}
+\bibitem{blanco5} R. Blanco G\'omez, \emph{An upper bound $C_{13a}<0.2479486$ for Moser's worm problem under rotations and translations}, 27 December 2026. \href{https://doi.org/10.5281/zenodo.25688823}{doi:10.5281/zenodo.25688823}
+\bibitem{king} M. King, \emph{A convex hexagon of area 0.248266 for Moser's worm problem without reflections, checked in Lean 4}, 27 December 2026. \href{https://github.com/rincewind611/moser-worm-hexagon/tree/c2a50485449395bbfd1b30fc11fb8e97c2d5cd4d}{Files on GitHub}
+\end{thebibliography}
+\end{document}
